@@ -167,7 +167,7 @@ summary{cursor:pointer;font-weight:700;min-height:36px;padding:4px 0}
         <div><label for="pGender">乙方性別（定大運順逆；傳統財官論法用）</label>
           <select id="pGender"><option value="M">男命</option><option value="F" selected>女命</option></select></div>
         <div><label for="pBirthDate">乙方國曆出生日期</label><input id="pBirthDate" type="date" value="1983-05-23" min="1900-01-01" max="2100-12-31"></div>
-        <div><label for="pBirthTime">乙方出生時間（24 小時制）</label><input id="pBirthTime" type="time" value="14:30"></div>
+        <div><label for="pBirthTime">乙方出生時間（24 小時制，不詳可留空）</label><input id="pBirthTime" type="time" value="14:30"></div>
         <div><label for="pRegion">乙方出生地經度（真太陽時用）</label>
           <select id="pRegion">
             <option value="121.56" selected>台北 121.56°E</option>
@@ -185,9 +185,42 @@ summary{cursor:pointer;font-weight:700;min-height:36px;padding:4px 0}
       <div class="btn-row">
         <button class="btn-primary" type="button" id="marriageBtn">開始婚配</button>
       </div>
-      <p class="muted">婚配評分（V2）是把傳統合婚條目規則化量化的參考指數，權重揭露：日干12、配偶宮24、配偶星16、五行互補22、四柱互動8、生肖5、姓名6、大運7，明細全列在下方；不同流派權重不同，分數不是婚姻成敗的預測，更不是結婚或分手的依據。資料只在本頁運算，不上傳、不儲存。</p>
+      <p class="muted">乙方出生時間不詳可留空：以三柱（年/月/日）計算，時柱相關作用與大運項不計分、不當零分，總分以其餘項目換算。婚配評分（V2.1 稽核修正版）是把傳統合婚條目規則化量化的參考指數，權重揭露：日干12、配偶宮24、配偶星16、五行互補22、四柱互動8、生肖5、姓名6、大運7，明細全列在下方；不同流派權重不同，分數不是婚姻成敗的預測，更不是結婚或分手的依據。資料只在本頁運算，不上傳、不儲存。</p>
     </section>
     <div id="marriageResult"></div>
+    <section class="card">
+      <details><summary>V2.1 邏輯稽核：問題清單、修正與尚未解決（2026-12-21）</summary>
+      <h3>發現的問題（依嚴重程度）</h3>
+      <ol>
+        <li><strong>評級校準不可重現</strong>：舊版宣稱「200組隨機八字校準（中位54、九成以下65）」，原始碼無抽樣方法、種子與資料；實測同規模抽樣中位數約57，與宣稱不符。</li>
+        <li><strong>五行力量重複計分</strong>：elementSupply 以佔比計分後再加透干/通根/月令獎分，同一訊號計2–3次；且把對方日干本身算作透干供給，與日干項重複。</li>
+        <li><strong>喜用神強弱判準粗糙</strong>：日干本身計入生扶灌水；得令只看月支本氣二分；通根不分本/中/餘氣；原局合沖刑害破對五行力量完全不計；佔比≥50%即身強（失令無根亦然）。</li>
+        <li><strong>地支關係漏算與抵銷</strong>：三會/半會完全缺失；三刑兩支即論全刑；巳申六合+9、相刑-6、相破-4 直接相加淨-1 近中性，易誤讀為沒問題；寅巳刑害疊加-11 重於六沖-9，刑害破被放大。</li>
+        <li><strong>配偶星剋星漏算</strong>：剋星只計透干與本氣，漏藏干中/餘氣，且權重尺度與星力不一致；正偏並見只認透干/本氣，誤報「星性較清」；透干/通根/宮內藏星另加獎分與星力重複。</li>
+        <li><strong>大運漏藏干</strong>：只看天干與地支本氣十神/五行，漏中/餘氣；不查大運與原局其他柱位作用；當前年份不在大運範圍時硬套第一步大運。</li>
+        <li><strong>四柱互動漏算與灌水</strong>：涉及日支的跨柱作用全排除（屬漏算非重複）；中性基準5.5/8使隨機配對該項中位數達68%，總分系統性灌水。</li>
+        <li><strong>互補漏項</strong>：亦喜（食傷/官殺/調候）與次忌神不計入供給扣分；確定性取雙方最小值，對方取用不確定不應縮減本人供給。</li>
+        <li><strong>缺資料與異常輸入</strong>：缺出生時間直接無法計算；日期異常可能使整頁失效；姓名為空時五格計算可能出錯。</li>
+      </ol>
+      <h3>修正方式</h3>
+      <ul>
+        <li>五行力量改單一計數（透干1、藏干本1/中0.5/餘0.3、月支×1.5、合絆×0.85、地支受沖×0.7/合刑×0.88/害破×0.92、三合三會齊全+0.6，不含日干本身），analyzeYong 與 elementSupply 共用；得令分本/中/餘氣三級，強弱門檻納入得令+本氣根，月令與佔比矛盾時降低確定性。</li>
+        <li>地支關係補三會/半會/拱會，半刑與全刑分級；多重關係正負各自遞減、合與沖刑並存時合力×0.55，明細全列不抵銷成無事；配偶宮補齊檢查含三合、三刑、三會與六合化神得令。</li>
+        <li>配偶星與剋星同一尺度含藏干中/餘氣、月令與合沖折減；混雜分輕重；取消與星力重複的獎分。</li>
+        <li>大運查藏干本/中/餘氣十神與五行加權、引動配偶星分級、與原局各柱作用；時辰不詳或不在當前大運範圍時該項不計分。</li>
+        <li>四柱互動納入日支跨柱作用（0.55權重）、中性基準改4.0/8、重複關係遞減與輸入順序無關（男女互換總分一致）。</li>
+        <li>互補納入亦喜與次忌；乙方缺時辰以三柱計算；異常輸入只顯示錯誤卡，不使整頁失效；分數夾限並防 NaN。</li>
+        <li>評級門檻改以可重現抽樣校準（方法、種子與分布見總分明細），僅校準標籤分布，非婚姻效度驗證。</li>
+      </ul>
+      <h3>尚未解決</h3>
+      <ul>
+        <li>從格/化氣/專旺、依月令取格的格局用神、調候與扶抑衝突取捨、天干/地支合化真化條件：仍只標示存疑並降低確定性，不硬算。</li>
+        <li>甲方（上方表單）缺出生時間時紫微與時柱無法排盤，仍需填時間；乙方可缺時辰以三柱婚配。</li>
+        <li>權重（配偶宮24、互補22等）屬傳統條目重要性的主觀設定，無婚姻結果資料可驗證；分數不是婚姻成敗預測。</li>
+      </ul></details>
+      <details><summary>婚配模組自我測試（10類案例，開啟頁面即以固定輸入重跑）</summary>
+      <div id="marriageTests"><p class="muted">測試執行中…</p></div></details>
+    </section>
   </div>
 
   <p class="muted" style="margin-top:22px">曆法引擎：lunar-javascript（農曆／節氣／干支／大運）；紫微安星：iztro。兩者皆為開源函式庫（MIT），本頁以其運算結果排盤，斷語為傳統論法的規則化整理。康熙筆畫表來源：breezyreeds/kangxi-strokecount（MIT，源自 Unicode Unihan 康熙部首資料），泰、流、妍、廊依姓名學慣例校正。</p>
@@ -8796,7 +8829,9 @@ function branchRelations(br,pillars){ // pillars: [{gz}]
       if(sh) out.push(`與${POS_NAME[i]}${b}半合（${sh[0]}${sh[1]}${sh[2]}三合${sh[3]}局之半合，力道弱於三合全局，主牽絆扶持）`);}
     if(BR_HAI[br]===b) out.push(`與${POS_NAME[i]}${b}相害（主暗中損耗、人際誤會，宜防小人與溝通不良）`);
     if(BR_PO[br]===b) out.push(`與${POS_NAME[i]}${b}相破（主破壞、反覆，計畫易中途生變）`);
-    XING_GROUPS.forEach(g=>{ if(g.includes(br)&&g.includes(b)&&br!==b) out.push(`與${POS_NAME[i]}${b}相刑（主刑傷、官非、健康與人際摩擦，宜守法守分）`); });
+    XING_GROUPS.forEach(g=>{ if(g.includes(br)&&g.includes(b)&&br!==b) out.push(`與${POS_NAME[i]}${b}${g.length===3?"半刑（三刑須三支齊全才論全刑）":"相刑"}（主刑傷、官非、健康與人際摩擦，宜守法守分）`); });
+    if(br!==b){const hh=SAN_HUI.find(g=>g.includes(br)&&g.includes(b));
+      if(hh) out.push(`與${POS_NAME[i]}${b}半會（${hh[0]}${hh[1]}${hh[2]}三會${hh[3]}局之半會，三支齊全才成三會全局，主同氣相求）`);}
     if(br===b&&SELF_XING.includes(br)) out.push(`與${POS_NAME[i]}${b}自刑（主自我糾結、內耗，該宮位事易想不開）`);
     if(br===b&&!SELF_XING.includes(br)) out.push(`與${POS_NAME[i]}${b}同支伏吟（主重複、停滯，該宮位人事議題反覆出現）`);
   });
@@ -8944,13 +8979,10 @@ function buildBazi(o){
     p.hide.forEach((h,j)=>{ counts[STEM_EL[h]]+=[1,0.5,0.3][j]*(i===1?1.5:1); });
   });
   const total=Object.values(counts).reduce((a,b)=>a+b,0);
-  const supportEl=[dmEl,Object.keys(PROD).find(k=>PROD[k]===dmEl)];
-  const support=supportEl.reduce((a,e)=>a+counts[e],0);
-  const ratio=support/total;
-  const strength=ratio>=0.55?"身強":ratio>=0.45?"中和偏強":ratio>=0.35?"中和偏弱":"身弱";
-  const isStrong=ratio>=0.45;
-  const fav=isStrong?[CTRL[dmEl],PROD[dmEl],Object.keys(CTRL).find(k=>CTRL[k]===dmEl)]:supportEl;
-  const bad=isStrong?supportEl:[CTRL[dmEl],PROD[dmEl]];
+  // 強弱/喜忌與婚配 analyzeYong 共用同一套單一計數力量（排除日干本身、合沖折減），避免各分頁判準不一致
+  const yongInfo=analyzeYong({P,dayStem,dmEl,timeUnknown:!!o.timeUnknown});
+  const ratio=yongInfo.ratio, strength=yongInfo.strengthLabel, isStrong=yongInfo.strong;
+  const fav=yongInfo.favSet, bad=yongInfo.jiSet;
   const yun=ec.getYun(o.gender==="M"?1:0);
   const daYun=yun.getDaYun(10).map(dy=>({
     index:dy.getIndex(),startYear:dy.getStartYear(),endYear:dy.getEndYear(),
@@ -8959,7 +8991,7 @@ function buildBazi(o){
   }));
   const nowYear=new Date().getFullYear();
   const curDY=daYun.find(d=>d.gz&&nowYear>=d.startYear&&nowYear<=d.endYear)||daYun[1];
-  return {gender:o.gender,Y:o.Y,M:o.M,D:o.D,H:o.H,Min:o.Min,lon:o.lon,useTST:o.useTST,
+  return {gender:o.gender,Y:o.Y,M:o.M,D:o.D,H:o.H,Min:o.Min,lon:o.lon,useTST:o.useTST,timeUnknown:!!o.timeUnknown,
     offset,cY,cM,cD,cH,cMin,solar,lunar,ec,P,dayStem,dmEl,counts,total,ratio,strength,
     isStrong,fav,bad,yun,daYun,curDY,nowYear};
 }
@@ -8967,6 +8999,7 @@ function fiveGrids(lastName,firstName,strokeOf){
   const sArr=[...lastName].map(c=>({c,n:strokeOf(c)}));
   const fArr=[...firstName].map(c=>({c,n:strokeOf(c)}));
   const unknown=[...new Set([...sArr,...fArr].filter(x=>!x.n).map(x=>x.c))];
+  if(!sArr.length||!fArr.length) return {unknown:["姓名未填完整"],sArr,fArr};
   if(unknown.length) return {unknown,sArr,fArr};
   const sSum=sArr.reduce((a,b)=>a+b.n,0), fSum=fArr.reduce((a,b)=>a+b.n,0);
   const tian=sArr.length===1?sSum+1:sSum;
@@ -8991,10 +9024,15 @@ function elRelation(a,b){ // a 對 b
    pairScore 又以優先序取分（六沖時忽略刑害破、六合時忽略部分不利關係）。
    V2：每種關係各帶 delta，全部列出、全部加總；三合局須三支齊全才稱三合。 */
 const SAN_HE_WANG={水:"子",木:"卯",火:"午",金:"酉"}; // 三合局旺支
+const SAN_HUI=[["寅","卯","辰","木"],["巳","午","未","火"],["申","酉","戌","金"],["亥","子","丑","水"]];
+const SAN_HUI_WANG={木:"卯",火:"午",金:"酉",水:"子"};
+const BR_HE_EL={子:"土",丑:"土",寅:"木",亥:"木",卯:"火",戌:"火",辰:"金",酉:"金",巳:"水",申:"水",午:"土",未:"土"}; // 六合化神
+const HIDE_OF={子:["癸"],丑:["己","癸","辛"],寅:["甲","丙","戊"],卯:["乙"],辰:["戊","乙","癸"],巳:["丙","庚","戊"],
+  午:["丁","己"],未:["己","丁","乙"],申:["庚","壬","戊"],酉:["辛"],戌:["戊","辛","丁"],亥:["壬","甲"]}; // 本氣/中氣/餘氣
 function pairBranchRel(a,b){
   const out=[];
   const push=(type,delta,text)=>out.push({type,delta,text});
-  if(BR_HE[a]===b) push("六合",9,`${a}${b}六合（主牽絆和合、互相吸引）`);
+  if(BR_HE[a]===b) push("六合",9,`${a}${b}六合（主牽絆和合、互相吸引；以合絆論，合化${BR_HE_EL[a]}須化神得令才論真化）`);
   if(a!==b){
     const sh=SAN_HE.find(g=>g.includes(a)&&g.includes(b));
     if(sh){
@@ -9008,12 +9046,18 @@ function pairBranchRel(a,b){
         push("拱合",3,`${a}${b}為${sh[0]}${sh[1]}${sh[2]}三合${sh[3]}局之拱合（缺旺支${wang}，力道最弱，須待運年補齊${wang}才成局）`);
       }
     }
+    const hh=SAN_HUI.find(g=>g.includes(a)&&g.includes(b));
+    if(hh){
+      const wang=SAN_HUI_WANG[hh[3]];
+      if(a===wang||b===wang) push("半會",4.5,`${a}${b}為${hh[0]}${hh[1]}${hh[2]}三會${hh[3]}局之半會（含旺支${wang}，主同氣相求、季節氣場相近；三支齊全才成三會全局）`);
+      else push("拱會",2.5,`${a}${b}為${hh[0]}${hh[1]}${hh[2]}三會${hh[3]}局之拱會（缺旺支${wang}，力道弱，須待運年補齊才成局）`);
+    }
   }
   if(BR_CHONG[a]===b) push("六沖",-9,`${a}${b}六沖（主動盪衝突、生活節奏與意見容易相左）`);
   XING_GROUPS.forEach(g=>{
     if(g.includes(a)&&g.includes(b)&&a!==b){
-      const nm=g.length===2?"子卯無禮之刑":g[0]==="寅"?"寅巳申無恩之刑":"丑戌未恃勢之刑";
-      push("相刑",-6,`${a}${b}相刑（${nm}，主口舌摩擦、互不相讓，宜守分寸）`);
+      if(g.length===2) push("相刑",-5,`${a}${b}相刑（子卯無禮之刑，主口舌摩擦、互不相讓，宜守分寸）`);
+      else push("半刑",-4,`${a}${b}半刑（${g[0]==="寅"?"寅巳申無恩之刑":"丑戌未恃勢之刑"}，兩支僅論半刑、三支齊全才論全刑，主口舌摩擦、互不相讓）`);
     }
   });
   if(a===b&&SELF_XING.includes(a)) push("自刑",-5,`${a}${b}自刑（辰午酉亥自刑，主自我糾結、同一議題反覆內耗）`);
@@ -9022,14 +9066,27 @@ function pairBranchRel(a,b){
   if(a===b&&!SELF_XING.includes(a)) push("伏吟",-2,`${a}${b}同支伏吟（主個性與處境相似、議題重複出現）`);
   return out;
 }
-/* 加總計分：base 為中性分，每種關係 delta 依 scale 縮放後全數加總，再夾在 [0,max]。
-   同一組地支同時有合與刑破（如巳申六合＋相刑＋相破）時正負相抵，不再只取一種。 */
+/* 多重關係淨值（V2.1 稽核修正）：舊版正負直接相加，巳申六合+9/相刑-6/相破-4 淨-1 近中性，
+   寅巳刑害疊加-11 甚至重於六沖-9。改為：正、負各自遞減（全額、×0.55、×0.3…）防疊加放大；
+   合與沖/刑並存時合力被牽制（正值×0.55），合與害/破並存正值×0.85——合沖刑並存是「牽絆中摩擦」，
+   不是互相抵銷成沒問題，明細與優缺點仍全數列出。 */
+function relNetDelta(rels){
+  const pos=rels.filter(r=>r.delta>0).map(r=>r.delta).sort((x,y)=>y-x);
+  const neg=rels.filter(r=>r.delta<0).map(r=>r.delta).sort((x,y)=>x-y);
+  let p=pos.reduce((s,d,i)=>s+d*[1,0.4,0.2][Math.min(i,2)],0);
+  const n=neg.reduce((s,d,i)=>s+d*[1,0.55,0.3][Math.min(i,2)],0);
+  if(p>0&&n<0){
+    const hard=rels.some(r=>r.type==="六沖"||r.type==="相刑"||r.type==="半刑"||r.type==="自刑");
+    p*=hard?0.55:0.85;
+  }
+  return Math.round((p+n)*100)/100;
+}
 function branchPairScore(rels,max,base,scale){
-  const raw=base+rels.reduce((s,r)=>s+r.delta*scale,0);
+  const raw=base+relNetDelta(rels)*scale;
   return Math.max(0,Math.min(max,Math.round(raw*10)/10));
 }
 function relSummary(rels){
-  return rels.length?rels.map(r=>`${r.type}${r.delta>0?"+":""}${r.delta}`).join("、"):"無合沖刑害破";
+  return rels.length?rels.map(r=>`${r.type}${r.delta>0?"+":""}${r.delta}`).join("、")+"，遞減加總淨"+relNetDelta(rels):"無合沖刑害破";
 }
 
 /* ---------- 喜用神細分 V2：區分用神/喜神/忌神/調候，並給確定性 ----------
@@ -9038,81 +9095,123 @@ function relSummary(rels){
    互補分向中性收縮，不硬算。特殊格局（從格、化氣、專旺）本頁不自動判定，只標示存疑。 */
 const SEASON_OF={寅:"春",卯:"春",辰:"春末",巳:"夏",午:"夏",未:"夏末",申:"秋",酉:"秋",戌:"秋末",亥:"冬",子:"冬",丑:"冬末"};
 const CLIMATE_OF={亥:"寒濕",子:"寒濕",丑:"寒濕",寅:"溫和",卯:"溫和",辰:"溫濕",巳:"炎燥",午:"炎燥",未:"燥熱",申:"涼燥",酉:"涼燥",戌:"燥"};
+const HIDE_W=[1,0.5,0.3]; // 藏干本氣/中氣/餘氣權重（全模組共用同一尺度）
+/* 地支受原局作用的折減係數：每支只取最重一項（沖0.7、合/刑0.88、害/破0.92），不疊加灌水。
+   舊版 analyzeYong/elementSupply 完全不計合沖對五行力量的影響。 */
+function branchFactor(c,i){
+  const a=c.P[i].gz[1]; let f=1;
+  c.P.forEach((q,j)=>{
+    if(j===i||(c.timeUnknown&&j===3)) return;
+    const b=q.gz[1];
+    if(BR_CHONG[a]===b) f=Math.min(f,0.7);
+    else if(BR_HE[a]===b) f=Math.min(f,0.88);
+    else if(a!==b&&XING_GROUPS.some(g=>g.includes(a)&&g.includes(b))) f=Math.min(f,0.88);
+    else if(BR_HAI[a]===b||BR_PO[a]===b) f=Math.min(f,0.92);
+    else if(a===b&&SELF_XING.includes(a)) f=Math.min(f,0.92);
+  });
+  return f;
+}
+/* 五行力量（單一計數，V2.1）：年/月/時干透干1（與他干五合被絆×0.85；日干是命主本人，不計入供給/生扶，
+   舊版把日干本身算進生扶與對方供給，與日干項重複計分）；藏干本1/中0.5/餘0.3，月支×1.5（月令權重），
+   再乘地支合沖刑害破折減；三合/三會三支齊全時化神/旺神+0.6。透干、通根、月令只在此計一次，
+   analyzeYong 與 elementSupply 共用，不再另加透干/根/月令獎分（舊版同一訊號計2–3次）。 */
+function elementPower(c){
+  const power={木:0,火:0,土:0,金:0,水:0};
+  const tou={木:[],火:[],土:[],金:[],水:[]};
+  const rootBen={木:0,火:0,土:0,金:0,水:0}, rootAny={木:0,火:0,土:0,金:0,水:0};
+  const notes=[];
+  c.P.forEach((q,i)=>{
+    if(c.timeUnknown&&i===3) return;
+    if(i!==2){
+      const st=q.gz[0], el=STEM_EL[st];
+      const bound=c.P.some((o,j)=>j!==i&&!(c.timeUnknown&&j===3)&&STEM_HE[st]===o.gz[0]);
+      power[el]+=bound?0.85:1; tou[el].push(st);
+      if(bound) notes.push(`${POS_NAME[i]}干${st}與局中${STEM_HE[st]}合絆，${el}氣×0.85`);
+    }
+    const bf=branchFactor(c,i);
+    if(bf<1) notes.push(`${POS_NAME[i]}${q.gz[1]}受原局合沖刑害破，藏干力量×${bf}`);
+    q.hide.forEach((h,j)=>{
+      const el=STEM_EL[h];
+      power[el]+=HIDE_W[j]*(i===1?1.5:1)*bf;
+      if(j===0) rootBen[el]++;
+      rootAny[el]++;
+    });
+  });
+  const branches=c.P.filter((q,i)=>!(c.timeUnknown&&i===3)).map(q=>q.gz[1]);
+  SAN_HE.forEach(g=>{ if(g.slice(0,3).every(b=>branches.includes(b))){power[g[3]]+=0.6;notes.push(`原局${g[0]}${g[1]}${g[2]}三合${g[3]}局齊全，${g[3]}氣+0.6`);} });
+  SAN_HUI.forEach(g=>{ if(g.slice(0,3).every(b=>branches.includes(b))){power[g[3]]+=0.6;notes.push(`原局${g[0]}${g[1]}${g[2]}三會${g[3]}局齊全，${g[3]}氣+0.6`);} });
+  const total=Object.values(power).reduce((a,b)=>a+b,0);
+  return {power,total,tou,rootBen,rootAny,notes};
+}
 function analyzeYong(c){
   const dm=c.dmEl;
   const yin=Object.keys(PROD).find(k=>PROD[k]===dm);       // 生我（印）
   const shi=PROD[dm];                                       // 我生（食傷）
   const cai=CTRL[dm];                                       // 我剋（財）
   const guan=Object.keys(CTRL).find(k=>CTRL[k]===dm);      // 剋我（官殺）
+  const ep=elementPower(c);
+  const ratio=(ep.power[dm]+ep.power[yin])/ep.total;        // 生扶佔比（不含日干本身）
   const monthBr=c.P[1].gz[1], monthEl=BR_EL[monthBr];
-  const deLing=monthEl===dm||PROD[monthEl]===dm;
-  const roots=c.P.map((p,i)=>p.hide.some(h=>STEM_EL[h]===dm)?i:-1).filter(i=>i>=0);
-  const rootBen=c.P.map((p,i)=>STEM_EL[p.hide[0]]===dm?i:-1).filter(i=>i>=0);
-  const touSupport=c.P.filter((p,i)=>i!==2&&(STEM_EL[p.gz[0]]===dm||STEM_EL[p.gz[0]]===yin)).length;
+  // 得令分級：月支本氣同氣/生扶=得令，中氣=半得令，餘氣=微得令（舊版只看月支本氣五行二分）
+  const monthHideEls=c.P[1].hide.map(h=>STEM_EL[h]);
+  const supportEls=[dm,yin];
+  const deLingLevel=supportEls.includes(monthHideEls[0])?2:supportEls.includes(monthHideEls[1])?1:supportEls.includes(monthHideEls[2])?0.5:0;
+  const deLing=deLingLevel>=2;
+  const roots=c.P.map((q,i)=>(!(c.timeUnknown&&i===3)&&q.hide.some(h=>STEM_EL[h]===dm))?i:-1).filter(i=>i>=0);
+  const rootBen=c.P.map((q,i)=>(!(c.timeUnknown&&i===3)&&STEM_EL[q.hide[0]]===dm)?i:-1).filter(i=>i>=0);
+  const rootMidYu=c.P.map((q,i)=>(!(c.timeUnknown&&i===3)&&q.hide.slice(1).some(h=>STEM_EL[h]===dm))?i:-1).filter(i=>i>=0);
+  const touSupport=c.P.filter((q,i)=>i!==2&&!(c.timeUnknown&&i===3)&&supportEls.includes(STEM_EL[q.gz[0]])).length;
+  const touAttack=c.P.filter((q,i)=>i!==2&&!(c.timeUnknown&&i===3)&&!supportEls.includes(STEM_EL[q.gz[0]])).length;
   const climate=CLIMATE_OF[monthBr], season=SEASON_OF[monthBr];
+  const strengthLabel=ratio>=0.52?"身強":ratio>=0.46?"中和偏強":ratio>=0.38?"中和偏弱":"身弱";
   const reasons=[
-    `月令${monthBr}（${monthEl}，${season}・${climate}）：日主${dm}${deLing?"得令（月令同氣或生扶）":"失令（月令洩耗剋）"}`,
-    `通根：日主${dm}於${roots.length?roots.map(i=>POS_NAME[i]).join("、"):"四支皆無根"}${rootBen.length?`（本氣根在${rootBen.map(i=>POS_NAME[i]).join("、")}）`:"（無本氣根，根氣弱）"}`,
-    `透干：年/月/時干中生扶日主者 ${touSupport} 個`,
-    `生扶力量佔比 ${(c.ratio*100).toFixed(0)}%（計分法同八字分頁：天干1、藏干本1/中0.5/餘0.3、月支×1.5），判${c.strength}`
+    `月令${monthBr}（本氣${monthEl}，${season}・${climate}）：日主${dm}${deLingLevel>=2?"得令（月支本氣同氣或生扶）":deLingLevel===1?"半得令（月支中氣生扶）":deLingLevel===0.5?"微得令（月支餘氣生扶）":"失令（月支藏干皆洩耗剋）"}`,
+    `通根：日主${dm}本氣根${rootBen.length?"在"+rootBen.map(i=>POS_NAME[i]).join("、"):"無"}${rootMidYu.length?`，中/餘氣根在${rootMidYu.map(i=>POS_NAME[i]).join("、")}`:""}${roots.length?"":"（四支皆無根）"}`,
+    `透干：年/月/時干生扶日主 ${touSupport} 個、洩耗剋 ${touAttack} 個${c.timeUnknown?"（時辰不詳，時柱不計）":""}`,
+    `生扶力量佔比 ${(ratio*100).toFixed(0)}%（單一計數：透干1、藏干本1/中0.5/餘0.3、月支×1.5、合沖折減，不含日干本身），判${strengthLabel}`,
+    ...ep.notes.map(t=>`原局作用：${t}`)
   ];
   let special="";
-  if(c.ratio<0.18) special="生扶極弱，疑似從弱格局，扶抑取用可能完全反轉";
-  else if(c.ratio>0.82) special="生扶極強，疑似專旺/從強格局，扶抑取用可能不適用";
-  const strong=c.ratio>=0.5||(deLing&&c.ratio>=0.45&&rootBen.length>=1);
+  if(ratio<0.16) special="生扶極弱，疑似從弱格局，扶抑取用可能完全反轉";
+  else if(ratio>0.80) special="生扶極強，疑似專旺/從強格局，扶抑取用可能不適用";
+  // 強弱：佔比為主，得令+本氣根可下修門檻；舊版佔比≥0.5即身強（失令無根亦然）、<0.45即身弱（得令有根亦然）
+  const strong=ratio>=0.46||(deLing&&rootBen.length>=1&&ratio>=0.42);
   let yong,xi,ji,alsoFav,basis;
   if(strong){
     yong=guan; xi=cai; alsoFav=[shi]; ji=yin;
     basis=`身強宜剋洩耗：以官殺${guan}為用神（剋身立規矩），財${cai}生官兼耗身為喜神，食傷${shi}洩秀亦為喜；印${yin}再生身為忌`;
   }else{
-    yong=yin; xi=dm; alsoFav=[]; ji=cai;
-    basis=`身弱宜生扶：以印${yin}為用神（生身），比劫${dm}幫身為喜神；財${cai}剋印又耗身為忌，官殺${guan}剋身${c.ratio<0.35?"、身太弱更忌":"、有印化解時可酌用"}`;
-    if(c.ratio>=0.35) alsoFav=[guan];
+    yong=yin; xi=dm; alsoFav=ratio>=0.38?[guan]:[]; ji=cai;
+    basis=`身弱宜生扶：以印${yin}為用神（生身），比劫${dm}幫身為喜神；財${cai}剋印又耗身為忌，官殺${guan}剋身${ratio<0.34?"、身太弱更忌":"、有印化解時可酌用"}`;
   }
-  // 調候（寒暖燥濕）：只在極寒/極熱月令提出，與扶抑衝突時並列揭露，不覆蓋用神
   let tiaoHou="";
   if((monthBr==="子"||monthBr==="亥")&&dm!=="火") tiaoHou="火";
   if((monthBr==="午"||monthBr==="巳")&&dm!=="水") tiaoHou="水";
   if(tiaoHou) reasons.push(`調候：生於${monthBr}月${climate}，傳統調候論法另喜${tiaoHou}${tiaoHou==="火"?"暖局":"潤局"}${tiaoHou===ji?"（與扶抑忌神衝突，取捨需人工權衡，本頁並列不裁決）":""}`);
   if(special) reasons.push(`存疑：${special}，以下取用僅供參考`);
-  const midBand=c.ratio>=0.42&&c.ratio<=0.58;
-  const confidence=special?"低":midBand?"中":"高";
-  const confFactor=special?0.45:midBand?0.7:1;
-  if(midBand&&!special) reasons.push("日主接近中和，扶抑方向對權重敏感，確定性下修，互補分向中性收縮");
-  const jiSet=strong?[ji,dm]:(c.ratio<0.35?[ji,guan]:[ji]); // 主忌＋次忌（身強忌印與比劫；身太弱忌財與官殺）
+  const nearBoundary=Math.abs(ratio-0.46)<0.05;
+  const contradict=(deLing&&rootBen.length>=1&&ratio<0.38)||(!deLing&&!rootBen.length&&ratio>0.52);
+  const confidence=special?"低":(nearBoundary||contradict)?"中":"高";
+  const confFactor=special?0.45:confidence==="中"?0.7:1;
+  if(confidence==="中"&&!special) reasons.push(contradict?"月令/通根與力量佔比方向不一致，扶抑判斷存疑，確定性下修，互補分向中性收縮":"日主接近強弱門檻，扶抑方向對權重敏感，確定性下修，互補分向中性收縮");
+  const jiSet=strong?[ji,dm]:(ratio<0.34?[ji,guan]:[ji]);
   const favSet=[...new Set([yong,xi,...alsoFav,...(tiaoHou&&tiaoHou!==ji?[tiaoHou]:[])])];
-  return {dm,yin,shi,cai,guan,jiSet,monthBr,monthEl,deLing,roots,rootBen,touSupport,
+  return {dm,yin,shi,cai,guan,jiSet,monthBr,monthEl,deLing,deLingLevel,roots,rootBen,touSupport,
     climate,season,strong,yong,xi,ji,alsoFav,tiaoHou,basis,reasons,special,
-    confidence,confFactor,favSet};
+    confidence,confFactor,favSet,ratio,strengthLabel,ep};
 }
-/* 對方命局中某五行的「有效供給」：不只看佔比，還看透干、通根（本氣）、月令得氣，
-   以及是否被合絆/沖散。回傳 0–1 分與依據。 */
+/* 對方命局中某五行的有效供給：直接用 elementPower 單一計數佔比換算（透干/通根/本中餘氣/月令/合沖
+   已在力量中各計一次，不再疊加獎分；舊版佔比×0.5 再加透干0.16+根0.16+月令0.18，同一訊號計2–3次，
+   且把對方日干本身算作透干供給）。佔比20%（平均）→供給50%，32%→80%，8%→20%。 */
 function elementSupply(chart,el){
-  const share=chart.counts[el]/chart.total;
-  const touStems=chart.P.filter(p=>STEM_EL[p.gz[0]]===el).map(p=>p.gz[0]);
-  const rootBen=chart.P.filter(p=>STEM_EL[p.hide[0]]===el).length;
-  const rootAny=chart.P.filter(p=>p.hide.some(h=>STEM_EL[h]===el)).length;
-  const monthEl=BR_EL[chart.P[1].gz[1]];
-  const monthQi=monthEl===el||PROD[monthEl]===el;
-  const notes=[];
-  let penalty=0;
-  // 合絆：該五行天干與局中另一干五合，力量被牽制
-  chart.P.forEach(p=>{
-    if(STEM_EL[p.gz[0]]===el&&chart.P.some(q=>q!==p&&STEM_HE[p.gz[0]]===q.gz[0])){
-      penalty+=0.08; notes.push(`${p.gz[0]}與局中${STEM_HE[p.gz[0]]}合絆，${el}氣被牽制`);
-    }
-  });
-  // 沖散：本氣為該五行的地支被另一支六沖
-  chart.P.forEach((p,i)=>{
-    if(STEM_EL[p.hide[0]]===el&&chart.P.some((q,j)=>j!==i&&BR_CHONG[p.gz[1]]===q.gz[1])){
-      penalty+=0.08; notes.push(`${POS_NAME[i]}${p.gz[1]}（本氣${el}）被沖，根氣動搖`);
-    }
-  });
-  let score=Math.min(share/0.35,1)*0.5+(touStems.length?0.16:0)+(rootBen?0.16:rootAny?0.07:0)+(monthQi?0.18:0)-penalty;
-  score=Math.max(0,Math.min(1,score));
-  return {el,share,tou:touStems,rootBen,rootAny,monthQi,score,notes};
+  const ep=elementPower(chart);
+  const share=ep.power[el]/ep.total;
+  const score=Math.max(0,Math.min(1,share/0.40));
+  const monthHideEls=chart.P[1].hide.map(h=>STEM_EL[h]);
+  const monthQi=monthHideEls[0]===el||PROD[monthHideEls[0]]===el;
+  return {el,share,power:ep.power[el],tou:ep.tou[el],rootBen:ep.rootBen[el],rootAny:ep.rootAny[el],
+    monthQi,score,notes:ep.notes};
 }
-
 
 /* ---------- 配偶星完整八字狀態 V2 ----------
    舊版只看對方日干十神。V2 查本人完整八字：配偶星是否出現、透干、通根（本氣）、
@@ -9123,74 +9222,78 @@ function spouseStarState(c){
   const gods=isM?["正財","偏財"]:["正官","七殺"];
   const starEl=isM?CTRL[c.dmEl]:Object.keys(CTRL).find(k=>CTRL[k]===c.dmEl);
   const attackers=isM?["比肩","劫財"]:["食神","傷官"];
-  const occ=[]; // {pos,god,stem,where,weight}
-  c.P.forEach((p,i)=>{
-    if(i!==2&&gods.includes(tenGod(c.dayStem,p.gz[0])))
-      occ.push({pos:POS_NAME[i],god:tenGod(c.dayStem,p.gz[0]),stem:p.gz[0],where:"天干透出",weight:1});
-    p.hide.forEach((h,j)=>{
-      const g=tenGod(c.dayStem,h);
+  const yong=analyzeYong(c);
+  const occ=[], atkOcc=[];
+  // 星與剋星同一尺度：透干1（月干且得月令生扶×1.2）、藏干本1/中0.5/餘0.3、月支×1.5、支受合沖刑害破折減。
+  // 舊版剋星只計透干+本氣（漏中/餘氣剋星）且本氣權重0.8與星力1.0不同尺，受剋判定失真。
+  c.P.forEach((q,i)=>{
+    if(c.timeUnknown&&i===3) return;
+    const bf=branchFactor(c,i);
+    if(i!==2){
+      const g=tenGod(c.dayStem,q.gz[0]);
+      const monthBoost=i===1&&(BR_EL[c.P[1].gz[1]]===starEl||PROD[BR_EL[c.P[1].gz[1]]]===starEl)?1.2:1;
+      if(gods.includes(g)) occ.push({pos:POS_NAME[i],god:g,stem:q.gz[0],where:"天干透出",weight:monthBoost});
+      if(attackers.includes(g)) atkOcc.push({pos:POS_NAME[i],god:g,stem:q.gz[0],where:"天干透出",weight:1});
+    }
+    q.hide.forEach((h,j)=>{
+      const g=tenGod(c.dayStem,h), w=HIDE_W[j]*(i===1?1.5:1)*bf;
       if(gods.includes(g)) occ.push({pos:POS_NAME[i],god:g,stem:h,
-        where:`地支${p.gz[1]}藏干${["本氣","中氣","餘氣"][j]}`,weight:[1,0.5,0.3][j]});
+        where:`地支${q.gz[1]}藏干${["本氣","中氣","餘氣"][j]}`,weight:w});
+      if(attackers.includes(g)) atkOcc.push({pos:POS_NAME[i],god:g,stem:h,
+        where:`地支${q.gz[1]}藏干${["本氣","中氣","餘氣"][j]}`,weight:w});
     });
   });
   const power=occ.reduce((s,o)=>s+o.weight,0);
+  const atkPower=atkOcc.reduce((s,o)=>s+o.weight,0);
   const tou=occ.some(o=>o.where==="天干透出");
   const rooted=occ.some(o=>o.where.includes("本氣"));
   const present=occ.length>0;
-  const mixed=gods.every(g=>occ.some(o=>o.god===g&&(o.where==="天干透出"||o.where.includes("本氣"))));
-  // 剋星力量（透干＋本氣根）
-  let atkPower=0; const atkList=[];
-  c.P.forEach((p,i)=>{
-    if(i!==2&&attackers.includes(tenGod(c.dayStem,p.gz[0]))){atkPower+=1;atkList.push(`${POS_NAME[i]}干${p.gz[0]}${tenGod(c.dayStem,p.gz[0])}`);}
-    const g0=tenGod(c.dayStem,p.hide[0]);
-    if(attackers.includes(g0)){atkPower+=0.8;atkList.push(`${POS_NAME[i]}支${p.gz[1]}本氣${g0}`);}
-  });
-  const attacked=present&&atkPower>=1.8&&atkPower>power;
-  // 合絆：配偶星天干與局中他干五合（合日主另計）
+  const godPower=g=>occ.filter(o=>o.god===g).reduce((s,o)=>s+o.weight,0);
+  const mixed=gods.every(g=>godPower(g)>0);
+  const mixedStrong=gods.every(g=>godPower(g)>=0.8);
+  const monthHideEls=c.P[1].hide.map(h=>STEM_EL[h]);
+  const starDeLing=monthHideEls[0]===starEl||PROD[monthHideEls[0]]===starEl;
+  const attacked=present&&atkPower>=1.2&&atkPower>power*1.1;
   const heNotes=[];
   occ.filter(o=>o.where==="天干透出").forEach(o=>{
     if(STEM_HE[o.stem]===c.dayStem) heNotes.push(`${o.pos}${o.stem}${o.god}與日主${c.dayStem}相合（配偶星合身，傳統主緣分牽絆深）`);
-    else if(c.P.some(p=>p.gz[0]===STEM_HE[o.stem])) heNotes.push(`${o.pos}${o.stem}${o.god}與局中${STEM_HE[o.stem]}相合被絆，星力打折`);
+    else if(c.P.some((q,j)=>!(c.timeUnknown&&j===3)&&q.gz[0]===STEM_HE[o.stem])) heNotes.push(`${o.pos}${o.stem}${o.god}與局中${STEM_HE[o.stem]}相合被絆，星力打折`);
   });
   const palaceHide=c.P[2].hide.map(h=>`${h}${tenGod(c.dayStem,h)}`).join("、");
   const palaceHasStar=c.P[2].hide.some(h=>gods.includes(tenGod(c.dayStem,h)));
-  // 依強弱判讀（不把「有星」直接等同婚姻好）
-  let verdict,score;
+  let verdict;
   if(!present){
-    verdict=`原局${gods.join("/")}不現（天干地支藏干皆無）。傳統論法主配偶緣分較晚顯現或需待運年引動，不代表無婚姻；此時配偶宮（日支${c.P[2].gz[1]}）與大運引動更重要`;
-    score=2.2;
-  }else if(!c.isStrong&&power>=2.2){
+    verdict=`原局${gods.join("/")}不現（天干地支藏干皆無${c.timeUnknown?"，時柱未計":""}）。傳統論法主配偶緣分較晚顯現或需待運年引動，不代表無婚姻；此時配偶宮（日支${c.P[2].gz[1]}）與大運引動更重要`;
+  }else if(!yong.strong&&power>=2.2){
     verdict=isM?`財星旺而身弱（星力約${power.toFixed(1)}）：傳統主「財多身弱」，配偶條件或家庭責任可能形成壓力，擔不起時反成負擔，有星不等於婚姻輕鬆`
                :`官殺旺而身弱（星力約${power.toFixed(1)}）：傳統主壓力型緣分，對方強勢或責任重，身弱擔不起時易委屈，有星不等於婚姻輕鬆`;
-    score=2.8;
-  }else if(c.isStrong&&power<0.8){
-    verdict=`身強而${gods.join("/")}力弱（星力約${power.toFixed(1)}，僅藏干餘氣）：傳統主配偶星不顯，感情中較自我、緣分需主動經營`;
-    score=3.2;
+  }else if(yong.strong&&power<0.7){
+    verdict=`身強而${gods.join("/")}力弱（星力約${power.toFixed(1)}）：傳統主配偶星不顯，感情中較自我、緣分需主動經營`;
   }else if(!tou&&!rooted){
     verdict=`${gods.join("/")}僅藏於中氣/餘氣、不透干無本氣根（星力約${power.toFixed(1)}）：配偶星弱而不顯，傳統主緣分型態不明確、需待運年透出引動，不可論為有根有力`;
-    score=3.4;
   }else{
-    verdict=`${gods.join("/")}有根有力且日主${c.strength}能擔（星力約${power.toFixed(1)}）：傳統論法視為配偶星得用，緣分型態較明確`;
-    score=4.6;
+    verdict=`${gods.join("/")}有根有力且日主${yong.strengthLabel}能擔（星力約${power.toFixed(1)}）：傳統論法視為配偶星得用，緣分型態較明確`;
   }
-  if(tou&&rooted) score+=0.7; else if(tou||rooted) score+=0.35;
-  if(mixed){score-=0.6;}
-  if(attacked){score-=0.8;}
-  if(palaceHasStar) score+=0.4;
+  // 計分：星力已含透干/通根/月令權重，不再另加透干根獎分（舊版重複計分）；只調整混雜/受剋/合絆/擔不起
+  let score=!present?2.4:3.1+Math.min(power,2.6)*0.62;
+  if(mixedStrong) score-=0.5; else if(mixed) score-=0.25;
+  if(attacked) score-=0.7;
+  if(present&&!yong.strong&&power>=2.2) score-=0.8;
+  if(present&&yong.strong&&power<0.7) score-=0.5;
   if(heNotes.some(t=>t.includes("合身"))) score+=0.3;
   if(heNotes.some(t=>t.includes("被絆"))) score-=0.3;
   score=Math.max(0,Math.min(6,Math.round(score*10)/10));
   const detail=[
     `${isM?"男命以財為妻星":"女命以官殺為夫星"}（${starEl}）：${present?occ.map(o=>`${o.pos}${o.stem}${o.god}（${o.where}）`).join("、"):"原局不現"}`,
-    present?`${tou?"透干":"不透干"}、${rooted?"有本氣根":"無本氣根"}${mixed?`，${gods[0]}${gods[1]}並見（混雜，傳統主緣分型態不單一）`:"，星性較清"}`:"",
-    attacked?`受剋：${attackers.join("/")}力量（${atkList.join("、")}）壓過配偶星，傳統主配偶緣分易受競爭/口舌干擾`:
-      present?`剋星（${attackers.join("/")}）力量未壓過配偶星`:"",
+    present?`${tou?"透干":"不透干"}、${rooted?"有本氣根":"無本氣根"}、${starDeLing?"得月令氣":"不得月令氣"}${mixedStrong?`，${gods[0]}${gods[1]}並見且皆有力（混雜，傳統主緣分型態不單一）`:mixed?`，${gods[0]}${gods[1]}並見（一方力弱，混雜程度輕）`:"，星性較清"}`:"",
+    attacked?`受剋：${attackers.join("/")}力量約${atkPower.toFixed(1)}（${atkOcc.map(o=>`${o.pos}${o.stem}${o.god}`).join("、")}，含藏干中/餘氣）壓過配偶星約${power.toFixed(1)}，傳統主配偶緣分易受競爭/口舌干擾`:
+      present?`剋星（${attackers.join("/")}）力量約${atkPower.toFixed(1)}（含藏干中/餘氣），未壓過配偶星約${power.toFixed(1)}`:"",
     ...heNotes,
-    `配偶宮日支${c.P[2].gz[1]}藏干：${palaceHide}${palaceHasStar?"（宮內藏配偶星，傳統主配偶緣分落實於婚姻宮）":""}`,
+    `配偶宮日支${c.P[2].gz[1]}藏干：${palaceHide}${palaceHasStar?"（宮內藏配偶星，傳統主配偶緣分落實於婚姻宮；此星已計入星力，不另加分）":""}`,
     verdict
   ].filter(Boolean).join("；");
-  return {gods,starEl,occ,power,tou,rooted,present,mixed,attacked,atkList,
-    heNotes,palaceHide,palaceHasStar,verdict,score,detail};
+  return {gods,starEl,occ,power,tou,rooted,present,mixed,mixedStrong,attacked,atkPower,atkOcc,
+    heNotes,palaceHide,palaceHasStar,verdict,score,detail,starDeLing};
 }
 function spouseGodMutual(me,other){
   const god=tenGod(me.dayStem,other.dayStem);
@@ -9198,7 +9301,7 @@ function spouseGodMutual(me,other){
   const main=isM?"正財":"正官", sub=isM?"偏財":"七殺";
   if(god===main) return {god,hit:true,score:2,text:`對方日干對你為${god}，正是傳統${isM?"男命妻星":"女命夫星"}正位，主配偶緣分名正言順、重穩定承諾`};
   if(god===sub) return {god,hit:true,score:1.4,text:`對方日干對你為${god}，傳統${isM?"男命以偏財為偏妻/異性緣，主吸引力強、穩定度靠經營":"女命以七殺為偏夫，主吸引力強、對方強勢、需磨合主導權"}`};
-  return {god,hit:false,score:0.6,text:`對方日干對你為${god}，不是傳統${isM?"妻星（財）":"夫星（官殺）"}；只代表緣分型態非財官式，不代表無緣，仍合看配偶宮與用神互補`};
+  return {god,hit:false,score:0.3,text:`對方日干對你為${god}，不是傳統${isM?"妻星（財）":"夫星（官殺）"}；只代表緣分型態非財官式，不代表無緣，仍合看配偶宮與用神互補`};
 }
 
 /* ---------- 大運對婚姻的影響 V2 ----------
@@ -9206,32 +9309,47 @@ function spouseGodMutual(me,other){
    大運地支與本人配偶宮的合沖刑害破、干支五行對對方喜忌（用/喜/忌分開）。 */
 function daYunMarriage(me,other,meYong,otherYong,meStar){
   const dy=me.curDY;
-  if(!dy||!dy.gz) return null;
+  if(!dy||!dy.gz||me.timeUnknown) return null; // 時辰不詳時起運年齡不準，大運項不計分
+  if(me.nowYear<dy.startYear||me.nowYear>dy.endYear) return null; // 不在當前大運範圍不硬套
   const stem=dy.gz[0], br=dy.gz[1];
   const god=tenGod(me.dayStem,stem);
-  const brGod=tenGod(me.dayStem,hideMain(br));
+  const hideGods=HIDE_OF[br].map((h,j)=>({stem:h,god:tenGod(me.dayStem,h),qi:["本氣","中氣","餘氣"][j],w:HIDE_W[j]}));
+  const brGod=hideGods[0].god;
   const dayBr=me.P[2].gz[1];
   const rels=pairBranchRel(br,dayBr);
-  const triggersStar=meStar.gods.includes(god)||meStar.gods.includes(brGod);
+  // 引動配偶星分級：天干透出1、本氣0.8、中氣0.4、餘氣0.25（舊版只看天干與地支本氣，漏中/餘氣）
+  let trigger=meStar.gods.includes(god)?1:0;
+  hideGods.forEach(x=>{ if(meStar.gods.includes(x.god)) trigger=Math.max(trigger,[0.8,0.4,0.25][["本氣","中氣","餘氣"].indexOf(x.qi)]); });
+  const triggersStar=trigger>0;
+  const elVal=el=>el===otherYong.yong?1:otherYong.favSet.includes(el)?0.6:el===otherYong.ji?-1:otherYong.jiSet.includes(el)?-0.5:0;
   const elTag=el=>el===otherYong.yong?"對方用神":otherYong.favSet.includes(el)?"對方喜神":el===otherYong.ji?"對方忌神":otherYong.jiSet.includes(el)?"對方次忌神":"對方中性";
   let score=1.75; const notes=[];
-  notes.push(`當前大運${dy.gz}（${dy.startYear}–${dy.endYear}，${dy.startAge}–${dy.endAge}歲）：天干${stem}${STEM_EL[stem]}為${god}、地支${br}本氣為${brGod}`);
-  if(triggersStar){score+=0.6;notes.push(`大運引動本人配偶星（${meStar.gods.join("/")}），傳統主這十年感情/婚姻議題明顯被觸發，是結婚、磨合或變動的高機率期`);}
+  notes.push(`當前大運${dy.gz}（${dy.startYear}–${dy.endYear}，${dy.startAge}–${dy.endAge}歲）：天干${stem}${STEM_EL[stem]}為${god}、地支${br}藏干${hideGods.map(x=>`${x.stem}${x.god}（${x.qi}）`).join("、")}`);
+  if(triggersStar){score+=trigger*0.55;notes.push(`大運引動本人配偶星（${meStar.gods.join("/")}，引動強度${trigger}），傳統主這十年感情/婚姻議題明顯被觸發，是結婚、磨合或變動的高機率期`);}
+  score+=relNetDelta(rels)*0.07;
   rels.forEach(r=>{
-    score+=r.delta*0.09;
-    if(r.type==="六合"||r.type.includes("半合")||r.type==="拱合") notes.push(`大運地支${br}與配偶宮${dayBr}${r.type}，傳統主這十年配偶宮被合動、關係牽絆加深`);
+    if(r.type==="六合"||r.type.includes("半合")||r.type==="拱合"||r.type==="半會"||r.type==="拱會") notes.push(`大運地支${br}與配偶宮${dayBr}${r.type}，傳統主這十年配偶宮被合動、關係牽絆加深`);
     if(r.type==="六沖") notes.push(`大運地支${br}沖配偶宮${dayBr}，傳統主這十年婚姻宮被沖動，居住/工作/生活型態變動容易牽動關係，重大共同決定先談節奏`);
-    if(["相刑","相害","相破","自刑"].includes(r.type)) notes.push(`大運地支${br}與配偶宮${dayBr}${r.type}，這十年留意誤會與翻舊帳`);
+    if(["相刑","半刑","相害","相破","自刑"].includes(r.type)) notes.push(`大運地支${br}與配偶宮${dayBr}${r.type}，這十年留意誤會與翻舊帳`);
   });
-  const stemTag=elTag(STEM_EL[stem]), brTag=elTag(BR_EL[br]);
-  if(stemTag.includes("用神")||stemTag.includes("喜神")) score+=0.35;
-  if(stemTag.includes("忌神")) score-=stemTag.includes("次忌")?0.2:0.35;
-  if(brTag.includes("用神")||brTag.includes("喜神")) score+=0.25;
-  if(brTag.includes("忌神")) score-=brTag.includes("次忌")?0.15:0.25;
-  notes.push(`大運天干${STEM_EL[stem]}屬${stemTag}、地支${BR_EL[br]}屬${brTag}（依對方用神${otherYong.yong}/喜神${otherYong.xi}/忌神${otherYong.ji}細分，非只看喜用混列）`);
+  if(rels.some(r=>r.delta>0)&&rels.some(r=>r.delta<0)) notes.push(`大運地支與配偶宮合沖刑並存（${relSummary(rels)}），屬牽絆中摩擦，不以淨值近零論為無事`);
+  // 大運地支與原局其他柱位（年/月/時）作用：小幅計分，與配偶宮項分開
+  let otherDelta=0; const otherNotes=[];
+  me.P.forEach((q,i)=>{
+    if(i===2) return;
+    const rr=pairBranchRel(br,q.gz[1]);
+    if(rr.length){otherDelta+=relNetDelta(rr)*0.02;otherNotes.push(`與${POS_NAME[i]}${q.gz[1]}${rr.map(r=>r.type).join("/")}`);}
+  });
+  score+=Math.max(-0.25,Math.min(0.25,otherDelta));
+  if(otherNotes.length) notes.push(`大運地支與原局其他柱位：${otherNotes.join("、")}（小幅計分）`);
+  if(STEM_HE[stem]===me.dayStem){score+=0.2;notes.push(`大運天干${stem}與日主${me.dayStem}相合，這十年自我定位與關係牽絆較強`);}
+  // 干支五行對對方喜忌：天干權重1、藏干本1/中0.5/餘0.3 加權（舊版只看天干與地支本氣五行）
+  const favor=(elVal(STEM_EL[stem])+hideGods.reduce((s2,x)=>s2+x.w*elVal(STEM_EL[x.stem]),0))/(1+HIDE_W.reduce((a,b)=>a+b,0));
+  score+=favor*0.55;
+  notes.push(`大運天干${STEM_EL[stem]}屬${elTag(STEM_EL[stem])}、地支藏干${hideGods.map(x=>`${STEM_EL[x.stem]}（${x.qi}，${elTag(STEM_EL[x.stem])}）`).join("、")}（依對方用神${otherYong.yong}/喜神${otherYong.xi}/忌神${otherYong.ji}加權，非只看單一天干或本氣）`);
   const next=me.daYun.find(d=>d.gz&&d.startYear>dy.endYear);
   score=Math.max(0,Math.min(3.5,Math.round(score*10)/10));
-  return {dy,god,brGod,rels,triggersStar,score,notes,next};
+  return {dy,god,brGod,hideGods,rels,triggersStar,trigger,score,notes,next};
 }
 
 /* ---------- 主運算 ---------- */
@@ -9241,9 +9359,11 @@ function compute(){
   const gender=$("gender").value;
   const [Y,M,D]=$("birthDate").value.split("-").map(Number);
   const [H,Min]=$("birthTime").value.split(":").map(Number);
-  if(!Y||H==null||isNaN(H)){alert2("請輸入完整的出生日期與時間");return;}
+  if(!validDate(Y,M,D)||!(H>=0&&H<=23)||!(Min>=0&&Min<=59)){alert2("請輸入完整的出生日期與時間（日期須為1900–2100年間的實際日期）");return;}
   const lon=parseFloat($("region").value), useTST=$("useTST").checked;
-  const b=buildBazi({gender,Y,M,D,H,Min,lon,useTST,ziSect:parseInt($("ziRule").value,10)});
+  let b;
+  try{ b=buildBazi({gender,Y,M,D,H,Min,lon,useTST,ziSect:parseInt($("ziRule").value,10)}); }
+  catch(e){ alert2("排盤失敗："+e.message+"。請檢查出生日期時間。"); return; }
   selDaYun=b.curDY?b.curDY.index:1;
   // 紫微：時辰 index（23時=晚子12）
   const timeIdx=b.cH===23?12:Math.floor((b.cH+1)/2)%12;
@@ -9256,6 +9376,11 @@ function compute(){
   const unknown=[...new Set(nameChars.filter(ch=>!strokeOf(ch)))];
   S={...b,lastName,firstName,astro,timeIdx,strokeOf,unknown};
   renderStrokeFix(); renderAll();
+}
+function validDate(Y,M,D){
+  if(!(Y>=1900&&Y<=2100)||!(M>=1&&M<=12)||!(D>=1&&D<=31)) return false;
+  const d=new Date(Date.UTC(Y,M-1,D));
+  return d.getUTCFullYear()===Y&&d.getUTCMonth()===M-1&&d.getUTCDate()===D;
 }
 function alert2(msg){ $("tab-overview").innerHTML=`<div class="card"><p class="bad">${esc(msg)}</p></div>`; }
 function renderStrokeFix(){
@@ -9338,7 +9463,7 @@ function renderBazi(){
       <div><strong>胎息</strong>：${ec.getTaiXi()}（${tw(ec.getTaiXiNaYin())}）</div>
     </div>
     <h3>五行力量與喜用神</h3>${bars}
-    <p class="muted">計分法（透明公開）：天干各 1 分；地支藏干本氣 1、中氣 0.5、餘氣 0.3，月支因月令權重 ×1.5。生扶（同類＋印星）佔 ${(S.ratio*100).toFixed(0)}%，判為${S.strength}；喜用 ${S.fav.join("、")}，忌 ${S.bad.join("、")}。不同流派權重不同，結論僅供參考。</p>
+    <p class="muted">上方長條為五行佔比（天干各1分、藏干本1/中0.5/餘0.3、月支×1.5）；強弱判讀另用單一計數力量（不含日干本身、計入合沖折減），生扶（同類＋印星）佔 ${(S.ratio*100).toFixed(0)}%，判為${S.strength}；喜用 ${S.fav.join("、")}，忌 ${S.bad.join("、")}。不同流派權重不同，結論僅供參考。</p>
     <p><strong>日主${S.dayStem}${S.dmEl}</strong>：${DAY_MASTER_INFO[S.dayStem]}</p>
     ${S.P.map((p,i)=>i===2?"":`<details><summary>${POS_NAME[i]} ${p.gz}・${p.god}（${GOD_INFO[p.god].short}）</summary><p>${GOD_INFO[p.god].text}</p></details>`).join("")}
   </section>
@@ -9519,20 +9644,20 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
     const huaEl=STEM_HE_EL[A.dayStem];
     const monthEls=[BR_EL[A.P[1].gz[1]],BR_EL[B.P[1].gz[1]]];
     const huaSupported=monthEls.some(e=>e===huaEl||PROD[e]===huaEl);
-    s1=huaSupported?11.5:10.5;
+    s1=huaSupported?11:10;
     dmDetail=`日干${A.dayStem}${B.dayStem}天干五合（合化${huaEl}）。合化須化神得令/得生才論真化：雙方月令五行為${monthEls.join("、")}，${huaSupported?`有生扶化神${huaEl}，傾向合而能化，牽絆與共同方向較強`:`未生扶化神${huaEl}，多論合而不化（牽絆仍在，但各自本性不消失）`}。五合與財官正位是同一組天干的兩種論法，配偶星項已折減避免重複計分`;
     pros.push(`日干${A.dayStem}${B.dayStem}五合，緣分牽絆強`);
   }else if(dmRel==="我生"||dmRel==="生我"){
-    s1=9;
+    s1=8.5;
     const giver=dmRel==="我生"?aName:bName, receiver=dmRel==="我生"?bName:aName;
     dmDetail=`日主${A.dayStem}${A.dmEl}與${B.dayStem}${B.dmEl}相生：${giver}較常付出照顧、${receiver}較受滋養，關係偏「一個給、一個受」，給的一方要留意別累積委屈`;
     tips.push("日主相生：付出的一方要明說需求、受照顧的一方要主動回饋，避免「理所當然」累積成怨。");
   }else if(dmRel==="比和"){
-    s1=7.5;
+    s1=6.8;
     dmDetail=`日干同屬${A.dmEl}（比和），個性與價值觀相近、容易理解對方，但也容易各持己見、誰也不讓誰`;
     tips.push("日主比和：意見相左時容易僵持，事先約定「誰的領域誰做主」，比事事投票更有效。");
   }else{
-    s1=6;
+    s1=5.8;
     const ctrl=dmRel==="我剋"?aName:bName, ctrled=dmRel==="我剋"?bName:aName;
     dmDetail=`日主${A.dayStem}${A.dmEl}與${B.dayStem}${B.dmEl}相剋：${ctrl}對${ctrled}較有管束/主導傾向。剋不必然是壞——傳統財星本就是「我剋」、官星本就是「剋我」，重點在有情（擔當保護）還是無情（壓制）`;
     tips.push("日主相剋：管束與保護只差一線，涉及錢與行程的約定講清楚是保護、查勤式追問是壓制，分寸在溝通方式。");
@@ -9545,20 +9670,42 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
   let dayDetail=relDay.length?relDay.map(r=>r.text).join("；")
     :`日支${dayBrA}與${dayBrB}無合沖刑害破，配偶宮相對平穩，吉凶主要看日干、配偶星與用神互補`;
   dayDetail+=`（計分：中性12分起，${relSummary(relDay)}，全部加總）`;
-  // 半合/拱合補齊：第三支若見於任一方其他柱位，成局力道提升（只說明＋小幅加分）
+  // 補齊檢查：半合/拱合第三支見於其他柱位接近成局；半刑第三支齊全論全刑；半會/拱會補齊三會；六合化神得令
+  const otherBranches=[...A.P.map((q,i)=>i===2?null:q.gz[1]),...B.P.map((q,i)=>i===2?null:q.gz[1])].filter(Boolean);
   const halfRel=relDay.find(r=>["生旺半合","旺墓半合","拱合"].includes(r.type));
   if(halfRel){
     const grp=SAN_HE.find(g=>g.includes(dayBrA)&&g.includes(dayBrB));
     const third=grp.find(x=>x!==dayBrA&&x!==dayBrB);
-    const thirdIn=[...A.P,...B.P].some((p,i)=>i!==2&&i!==6&&p.gz[1]===third);
-    if(thirdIn){s2=Math.min(24,s2+2);dayDetail+=`；第三支${third}見於雙方其他柱位，${grp[0]}${grp[1]}${grp[2]}三合${grp[3]}局接近成局，+2分`;}
+    if(otherBranches.includes(third)){s2=Math.min(24,s2+2);dayDetail+=`；第三支${third}見於雙方其他柱位，${grp[0]}${grp[1]}${grp[2]}三合${grp[3]}局接近成局，+2分`;}
     else dayDetail+=`；第三支${third}未見於雙方四柱，維持半合論，不以三合計`;
   }
+  const halfXing=relDay.find(r=>r.type==="半刑");
+  if(halfXing){
+    const grp=XING_GROUPS.find(g=>g.length===3&&g.includes(dayBrA)&&g.includes(dayBrB));
+    const third=grp.find(x=>x!==dayBrA&&x!==dayBrB);
+    if(otherBranches.includes(third)){s2=Math.max(0,s2-2);dayDetail+=`；第三支${third}見於雙方其他柱位，${grp.join("")}三刑齊全論全刑，-2分`;}
+    else dayDetail+=`；第三支${third}未見，維持半刑論`;
+  }
+  const halfHui=relDay.find(r=>["半會","拱會"].includes(r.type));
+  if(halfHui){
+    const grp=SAN_HUI.find(g=>g.includes(dayBrA)&&g.includes(dayBrB));
+    const third=grp.find(x=>x!==dayBrA&&x!==dayBrB);
+    if(otherBranches.includes(third)){s2=Math.min(24,s2+1.5);dayDetail+=`；第三支${third}見於雙方其他柱位，${grp[0]}${grp[1]}${grp[2]}三會${grp[3]}局接近成局，+1.5分`;}
+  }
+  if(relDay.some(r=>r.type==="六合")){
+    const huaEl=BR_HE_EL[dayBrA];
+    const monthEls=[BR_EL[A.P[1].gz[1]],BR_EL[B.P[1].gz[1]]];
+    if(monthEls.some(e=>e===huaEl||PROD[e]===huaEl)){s2=Math.min(24,s2+1);dayDetail+=`；六合化神${huaEl}得雙方月令生扶，傾向合而能化，+1分`;}
+    else dayDetail+=`；六合化神${huaEl}未得月令生扶，以合絆論、不論真化`;
+  }
+  if(relDay.some(r=>r.delta>0)&&relDay.some(r=>r.delta<0))
+    dayDetail+=`；合與沖刑害破並存屬「牽絆中摩擦」，淨值已遞減計算，不解讀為互相抵銷、沒有問題`;
+  s2=Math.max(0,Math.min(24,Math.round(s2*10)/10));
   items.push({name:"配偶宮（雙方日支作用）",score:s2,max:24,detail:dayDetail});
   relDay.forEach(r=>{
-    if(r.type==="六合"||r.type.includes("半合")) pros.push(`配偶宮${dayBrA}${dayBrB}${r.type}`);
+    if(r.type==="六合"||r.type.includes("半合")||r.type==="半會") pros.push(`配偶宮${dayBrA}${dayBrB}${r.type}`);
     if(r.type==="六沖"){cons.push(`配偶宮${dayBrA}${dayBrB}六沖`);tips.push("配偶宮相沖：生活節奏、居住或工作變動容易互相牽動，重大決定（搬家、轉職、買房）先談節奏與備案，沖多應在「動」，不必然應在分離。");}
-    if(["相刑","相害","相破"].includes(r.type)){cons.push(`配偶宮${dayBrA}${dayBrB}${r.type}`);tips.push("配偶宮刑害破：最怕誤會與翻舊帳，重要約定白紙黑字、爭執設冷靜期，比事後解釋有效。");}
+    if(["相刑","半刑","相害","相破"].includes(r.type)){cons.push(`配偶宮${dayBrA}${dayBrB}${r.type}`);tips.push("配偶宮刑害破：最怕誤會與翻舊帳，重要約定白紙黑字、爭執設冷靜期，比事後解釋有效。");}
     if(r.type==="自刑"||r.type==="伏吟") tips.push("配偶宮同支：兩人處境與煩惱容易同步放大，一方低潮時另一方先穩住，不要同時崩。");
   });
 
@@ -9577,48 +9724,61 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
   const dirDetail=(me,other,myYong,meName,otherName)=>{
     const supY=elementSupply(other,myYong.yong);
     const supX=elementSupply(other,myYong.xi);
+    const alsoEls=[...new Set([...myYong.alsoFav,...(myYong.tiaoHou&&myYong.tiaoHou!==myYong.ji?[myYong.tiaoHou]:[])])]
+      .filter(e=>e!==myYong.yong&&e!==myYong.xi);
+    const supAlso=alsoEls.map(e=>elementSupply(other,e));
     const supJ=elementSupply(other,myYong.ji);
-    let raw=0.5+(supY.score-0.45)*0.7+(supX.score-0.45)*0.3-Math.max(0,supJ.score-0.5)*0.5;
+    const ji2=myYong.jiSet.find(e=>e!==myYong.ji);
+    const supJ2=ji2?elementSupply(other,ji2):null;
+    let raw=0.5+(supY.score-0.5)*0.75+(supX.score-0.5)*0.35
+      +(supAlso.length?(supAlso.reduce((s2,x)=>s2+x.score,0)/supAlso.length-0.5)*0.2:0)
+      -Math.max(0,supJ.score-0.55)*0.45-(supJ2?Math.max(0,supJ2.score-0.55)*0.25:0);
     raw=Math.max(0.05,Math.min(0.95,raw));
-    const conf=Math.min(myYong.confFactor,analyzeYong(other).confFactor);
-    const adj=0.5+(raw-0.5)*conf;
-    const fmt=(s,label)=>`${label}${s.el}在${otherName}局中佔${(s.share*100).toFixed(0)}%${s.tou.length?`、透干${s.tou.join("")}`:"、不透干"}${s.rootBen?`、本氣根${s.rootBen}處`:s.rootAny?"、僅中餘氣根":"、無根"}${s.monthQi?"、得月令氣":""}${s.notes.length?`（${s.notes.join("；")}）`:""}，有效供給${(s.score*100).toFixed(0)}%`;
+    // 確定性只看本人取用是否可靠（舊版取雙方最小值，對方取用不確定不應縮減本人供給）
+    const adj=0.5+(raw-0.5)*myYong.confFactor;
+    const fmt=(x,label)=>`${label}${x.el}在${otherName}局中力量佔${(x.share*100).toFixed(0)}%${x.tou.length?`、透干${x.tou.join("")}`:"、不透干"}${x.rootBen?`、本氣根${x.rootBen}處`:x.rootAny?"、僅中餘氣根":"、無根"}${x.monthQi?"、得月令氣":""}，有效供給${(x.score*100).toFixed(0)}%`;
     return {adj,supY,supX,supJ,
-      text:`${meName}用神${myYong.yong}/喜神${myYong.xi}/忌神${myYong.ji}（確定性${myYong.confidence}）：${fmt(supY,"用神")}；${fmt(supX,"喜神")}；${fmt(supJ,"忌神")}`};
+      text:`${meName}用神${myYong.yong}/喜神${myYong.xi}${alsoEls.length?"/亦喜"+alsoEls.join("、"):""}/忌神${myYong.jiSet.join("、")}（確定性${myYong.confidence}）：${fmt(supY,"用神")}；${fmt(supX,"喜神")}${supAlso.length?"；"+supAlso.map(x=>fmt(x,"亦喜")).join("；"):""}；${fmt(supJ,"主忌")}${supJ2?"；"+fmt(supJ2,"次忌"):""}`};
   };
   const dAB=dirDetail(A,B,yA,aName,bName), dBA=dirDetail(B,A,yB,bName,aName);
   const s4=Math.round(((dAB.adj+dBA.adj)/2)*22*10)/10;
   items.push({name:"五行互補（喜用神有效供給）",score:s4,max:22,
-    detail:`${dAB.text}。${dBA.text}。計分不只看五行佔比：透干、通根、月令得氣加權，被合絆/沖散扣減，對方忌神過旺再扣；用神確定性低時分數向中性（11分）收縮，不硬算。`+
+    detail:`${dAB.text}。${dBA.text}。計分用單一計數五行力量（透干、藏干本/中/餘氣、月令、合沖折減各計一次，不疊加獎分，也不把對方日干本身算作供給）；主忌/次忌過旺扣分；本人用神確定性低時分數向中性（11分）收縮，不硬算。`+
       (s4>=15?"雙方命局都帶著對方用神且有根透干，傳統論法視為互為貴人、在一起運勢互相拉抬。"
       :s4>=9.5?"互補程度接近平均，彼此能補一部分喜用，日常助力屬中性偏穩。"
       :"互補偏低：對方局中用神供給弱或忌神偏旺，傳統論法提醒較難互相拉抬運勢，更要靠後天分工與財務規劃補位。")});
   if(s4>=15) pros.push("五行互補佳，互帶對方用神且有根");
   if(s4<9.5){cons.push("五行互補偏低");tips.push("用神互補偏低：把「誰旺誰」放一邊，實務上用分工補位——理財、對外、照護各取所長，比計較命盤互補更實際。");}
 
-  /* 5 四柱干支互動（8）：排除日-日（配偶宮已計）與年-年（生肖已計），避免重複 */
-  let crossDelta=0; const crossNotes=[]; const seenPair={};
+  /* 5 四柱干支互動（8）：排除日-日（配偶宮）與年-年（生肖）；日支與對方其他柱位是不同訊號，
+     以0.55權重計入（舊版全排除屬漏算）；同一關係重複出現遞減且與輸入順序無關（互換對稱） */
+  const contribs=[]; const crossNotes=[];
   for(let i=0;i<4;i++)for(let j=0;j<4;j++){
-    if(i===2||j===2) continue; // 涉及任一方日支（配偶宮）的作用已在配偶宮項計分，此處全排除避免重複
-    if(i===0&&j===0) continue; // 年-年已計生肖
-    const yearFactor=(i===0||j===0)?0.5:1; // 涉及年支的跨柱作用與生肖訊號部分重疊，折半
+    if(i===2&&j===2) continue;
+    if(i===0&&j===0) continue;
+    if((A.timeUnknown&&i===3)||(B.timeUnknown&&j===3)) continue;
+    const w=(i===2||j===2)?0.55:(i===0||j===0)?0.5:1;
     const ba=A.P[i].gz[1], bb=B.P[j].gz[1];
-    const rels=pairBranchRel(ba,bb);
-    rels.forEach(r=>{
-      const key=[ba,bb].sort().join("")+r.type;
-      const dup=seenPair[key]||0; seenPair[key]=dup+1;
-      crossDelta+=r.delta*0.12*yearFactor/(dup+1); // 同一地支關係重複出現遞減，避免灌水
+    pairBranchRel(ba,bb).forEach(r=>{
+      contribs.push({key:[ba,bb].sort().join("")+r.type,delta:r.delta*0.10*w});
       if(Math.abs(r.delta)>=7&&crossNotes.length<6)
         crossNotes.push(`${aName}${POS_NAME[i]}${ba}與${bName}${POS_NAME[j]}${bb}${r.type}`);
     });
-    if(!(i===2&&j===2)&&STEM_HE[A.P[i].gz[0]]===B.P[j].gz[0]){
-      crossDelta+=0.35;
+    if(STEM_HE[A.P[i].gz[0]]===B.P[j].gz[0]){
+      contribs.push({key:[A.P[i].gz[0],B.P[j].gz[0]].sort().join("")+"干合",delta:0.3*w});
       if(crossNotes.length<6) crossNotes.push(`${aName}${POS_NAME[i]}干${A.P[i].gz[0]}與${bName}${POS_NAME[j]}干${B.P[j].gz[0]}五合`);
     }
   }
-  const s5=Math.max(0,Math.min(8,Math.round((5.5+Math.max(-3.2,Math.min(3.2,crossDelta)))*10)/10)); // 中性基準5.5：隨機地支配對刑害破機率高於合，基準已校正
-  items.push({name:"四柱干支互動（配偶宮除外）",score:s5,max:8,
-    detail:`雙方年/月/時柱地支合沖刑害破與天干五合的總和（涉及任一方日支的作用已計配偶宮、年-年已計生肖，此處排除；涉及年支的跨柱作用折半，同一關係重複出現遞減計分，避免同一地支關係重複加權）。${crossNotes.length?"顯著作用："+crossNotes.join("；")+"。":"無顯著合沖，整體互動平穩。"}`});
+  const byKey={};
+  contribs.forEach(c2=>{(byKey[c2.key]=byKey[c2.key]||[]).push(c2.delta);});
+  let crossDelta=0;
+  Object.values(byKey).forEach(list=>{
+    list.sort((x,y)=>Math.abs(y)-Math.abs(x));
+    list.forEach((d,idx)=>{crossDelta+=d*[1,0.5,0.25][Math.min(idx,2)];});
+  });
+  const s5=Math.max(0,Math.min(8,Math.round((4.0+Math.max(-3.4,Math.min(3.4,crossDelta)))*10)/10)); // 中性基準4.0/8（舊版5.5使隨機配對中位數灌水至68%）
+  items.push({name:"四柱干支互動（配偶宮配對除外）",score:s5,max:8,
+    detail:`雙方四柱地支合沖刑害破與天干五合的總和（日-日已計配偶宮、年-年已計生肖，此處排除；日支與對方年/月/時支作用以0.55權重計入，年支跨柱折半，同一關係重複出現遞減計分，避免同一地支關係重複加權${A.timeUnknown||B.timeUnknown?"；時辰不詳一方時柱不計":""}）。${crossNotes.length?"顯著作用："+crossNotes.join("；")+"。":"無顯著合沖，整體互動平穩。"}`});
 
   /* 6 生肖（5）＋納音輔助不計分；與日支配對相同時折半避免同一關係重複加權 */
   const relYr=pairBranchRel(yrBrA,yrBrB);
@@ -9631,7 +9791,7 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
       (relYr.length?relYr.map(r=>r.text).join("；"):`${yrBrA}${yrBrB}無合沖刑害破，生肖配對平穩`)+
       `。權重僅5分（舊版15分過高）：年支只是八字一柱，重要性遠低於日柱配偶宮${samePair?"；且年支配對與日支配對相同，同一地支關係已在配偶宮計分，此處偏離中性的部分折半，避免重複加權":""}。年命納音${A.P[0].nayin}（${nayinElA}）對${B.P[0].nayin}（${nayinElB}）為${elRelation(nayinElA,nayinElB)}，納音僅作輔助參考、不計分。`});
   relYr.forEach(r=>{
-    if(r.type==="六合"||r.type.includes("半合")) pros.push(`生肖${yrBrA}${yrBrB}${r.type}（低權重）`);
+    if(r.type==="六合"||r.type.includes("半合")||r.type==="半會") pros.push(`生肖${yrBrA}${yrBrB}${r.type}（低權重）`);
     if(r.type==="六沖") cons.push(`生肖${yrBrA}${yrBrB}六沖（${ZODIAC[yrBrA]}沖${ZODIAC[yrBrB]}，低權重）`);
   });
   if(relYr.some(r=>r.type==="六沖")) tips.push("生肖相沖是民俗最常被放大的一項，實際權重遠低於日柱配偶宮；與長輩同住或婚禮習俗有顧慮時，用儀式與溝通化解即可，不必因生肖放棄一段關係。");
@@ -9644,7 +9804,7 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
     const renElA=numElem(fgA.ren), renElB=numElem(fgB.ren);
     const renRel=elRelation(renElA,renElB);
     const [renLuckA]=num81(fgA.ren), [renLuckB]=num81(fgB.ren);
-    let sRen=(renRel==="我生"||renRel==="生我")?3.2:renRel==="比和"?2.6:1.6;
+    let sRen=(renRel==="我生"||renRel==="生我")?2.7:renRel==="比和"?2.2:1.5;
     if(renLuckA==="吉") sRen+=0.2;
     if(renLuckB==="吉") sRen+=0.2;
     sRen=Math.min(4,sRen);
@@ -9670,7 +9830,7 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
     if(dyA.triggersStar||dyB.triggersStar)
       tips.push("當前大運引動配偶星：感情議題在這十年被放大，適合把關係定位、財務與照護分工談清楚。");
   }else{
-    items.push({name:"當前大運同步",score:null,max:7,detail:"大運資料不足，此項不計分（不當零分），總分以其餘項目換算"});
+    items.push({name:"當前大運同步",score:null,max:7,detail:(A.timeUnknown||B.timeUnknown?"一方時辰不詳、起運年齡不準":"當前年份不在雙方大運範圍內")+"，此項不計分（不當零分），總分以其餘項目換算"});
   }
 
   /* 相同問題與互補判讀 */
@@ -9678,7 +9838,7 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
   if(A.isStrong&&B.isStrong) sameIssues.push("雙方皆身強：都主見強，衝突時容易硬碰硬，需要事先約定決策分工");
   if(!A.isStrong&&!B.isStrong) sameIssues.push("雙方皆身弱：壓力來時容易同時低潮、互相等對方先撐，需要外部支持系統（家人、朋友、專業諮詢）");
   if(A.dmEl===B.dmEl) sameIssues.push(`日主同屬${A.dmEl}：價值觀相近，但弱點也相同，同一類壓力會同時擊中兩人`);
-  const weakOf=c=>Object.keys(c.counts).filter(e=>c.counts[e]/c.total<0.08);
+  const weakOf=c=>{const ep=elementPower(c);return Object.keys(ep.power).filter(e=>ep.power[e]/ep.total<0.08);};
   const commonWeak=weakOf(A).filter(e=>weakOf(B).includes(e));
   if(commonWeak.length) sameIssues.push(`雙方五行同缺/同弱：${commonWeak.join("、")}（佔比<8%），傳統論法主兩人都不擅長該五行所主之事（如金主決斷財務、水主溝通流動、木主規劃成長、火主表達熱情、土主穩定承載），需靠分工或外部資源補位`);
   if(!starA.present&&!starB.present) sameIssues.push("雙方原局配偶星皆不現：緣分型態都較晚顯/不外顯，關係定位更需要主動明說，不要等對方猜");
@@ -9686,7 +9846,7 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
   if(yA.climate===yB.climate&&["寒濕","炎燥"].includes(yA.climate))
     sameIssues.push(`雙方皆生於${yA.climate}月令，調候需求相同（同喜${yA.tiaoHou||"—"}），情緒與生活節奏容易同向起伏`);
   const ownPalaceHit=c=>c.P.some((p,i)=>i!==2&&pairBranchRel(p.gz[1],c.P[2].gz[1])
-    .some(r=>["六沖","相刑","相害"].includes(r.type)));
+    .some(r=>["六沖","相刑","半刑","相害"].includes(r.type)));
   if(ownPalaceHit(A)&&ownPalaceHit(B)) sameIssues.push("雙方原局配偶宮皆被其他柱位沖/刑/害：各自原生家庭或工作環境對婚姻的牽動都較明顯，界線要先談");
   const complement=[];
   if(A.isStrong!==B.isStrong) complement.push(`一強一弱（${A.isStrong?aName:bName}身強、${A.isStrong?bName:aName}身弱）：強者多擔當、弱者多協調，分工天然互補，但強者忌獨斷、弱者忌全然依賴`);
@@ -9694,11 +9854,15 @@ function marriageAnalysis(A,B,fgA,fgB,aName,bName){
   if(dBA.supY.score>=0.6) complement.push(`${aName}局中${bName}用神${yB.yong}供給充足（${(dBA.supY.score*100).toFixed(0)}%），傳統論法主${aName}對${bName}有實際助力`);
   if(yB.jiSet.includes(yA.yong)||yA.jiSet.includes(yB.yong)) complement.push("一方的用神正是另一方的忌神：傳統論法主兩人「旺運方向」不同，一方順風時另一方可能正受壓，財務與重大決策宜錯開高峰、互相留緩衝");
 
+  items.forEach(i=>{if(i.score!==null)i.score=Math.max(0,Math.min(i.max,Math.round(i.score*10)/10));});
   const counted=items.filter(i=>i.score!==null);
   const rawScore=counted.reduce((s,i)=>s+i.score,0);
   const rawMax=counted.reduce((s,i)=>s+i.max,0);
-  const total=Math.round(rawScore/rawMax*100);
-  const grade=total>=68?"傳統條目高度契合":total>=60?"契合度良好":total>=52?"中等，靠經營拉高":total>=44?"磨合點較多":"傳統條目衝突較多";
+  const total=rawMax>0&&isFinite(rawScore)?Math.max(0,Math.min(100,Math.round(rawScore/rawMax*100))):0;
+  // 評級門檻校準（可重現）：mulberry32種子20261221抽2000組，男女各1950–2005年隨機月/日(1–28)/時/分，
+  // 姓名固定林志遠/陳美玲，大運以2026年計。分布：min30、p10=43、中位52、p90=61、max74、平均51.9。
+  // 門檻61/55/49/43約對應前10%/35%/65%/90%分位。僅校準標籤分布，非婚姻效度驗證；舊68/60門檻無可重現依據已廢棄。
+  const grade=total>=61?"傳統條目高度契合":total>=55?"契合度良好":total>=49?"中等，靠經營拉高":total>=43?"磨合點較多":"傳統條目衝突較多";
   return {items,pros,cons,tips,total,grade,rawScore,rawMax,nameUnknown,
     yA,yB,starA,starB,sgA,sgB,dyA,dyB,sameIssues,complement,relDay,relYr,
     dayBrA,dayBrB,yrBrA,yrBrB,weakOf};
@@ -9723,14 +9887,23 @@ function renderMarriage(){
   const pFirst=$("pFirstName").value.replace(/\s+/g,"")||"美玲";
   const pGender=$("pGender").value;
   const [pY,pM,pD]=$("pBirthDate").value.split("-").map(Number);
-  const [pH,pMin]=$("pBirthTime").value.split(":").map(Number);
-  if(!pY||pH==null||isNaN(pH)){
-    box.innerHTML=`<section class="card"><p class="bad">請輸入乙方完整的出生日期與時間，再按「開始婚配」。</p></section>`;
+  const timeStr=$("pBirthTime").value;
+  const [pH0,pMin0]=timeStr.split(":").map(Number);
+  const timeUnknown=!timeStr;
+  const pH=timeUnknown?12:pH0, pMin=timeUnknown?0:pMin0;
+  if(!validDate(pY,pM,pD)||!(pH>=0&&pH<=23)||!(pMin>=0&&pMin<=59)){
+    box.innerHTML=`<section class="card"><p class="bad">請輸入乙方出生日期（1900–2100年間的實際日期）；出生時間不詳可留空，以三柱計算。</p></section>`;
     marriageSummary=""; return;
   }
-  const B=buildBazi({gender:pGender,Y:pY,M:pM,D:pD,H:pH,Min:pMin,
-    lon:parseFloat($("pRegion").value),useTST:$("useTST").checked,
-    ziSect:parseInt($("ziRule").value,10)});
+  let B;
+  try{
+    B=buildBazi({gender:pGender,Y:pY,M:pM,D:pD,H:pH,Min:pMin,timeUnknown,
+      lon:parseFloat($("pRegion").value),useTST:$("useTST").checked,
+      ziSect:parseInt($("ziRule").value,10)});
+  }catch(e){
+    box.innerHTML=`<section class="card"><p class="bad">乙方排盤失敗：${esc(e.message)}。請檢查出生日期時間。</p></section>`;
+    marriageSummary=""; return;
+  }
   const A=S;
   const aName=A.lastName+A.firstName, bName=pLast+pFirst;
   const manual=readManualStrokes();
@@ -9760,8 +9933,8 @@ function renderMarriage(){
     return `<div class="bar-row"><span>${el}</span><span class="bar"><i style="width:${pct.toFixed(1)}%;background:${EL_COLOR[el]}"></i></span><span>${pct.toFixed(0)}%</span></div>`;
   }).join("");
   const personHtml=(c,y,star,name,yrBr,dayBr)=>`
-    <p class="muted">國曆 ${c.Y}-${c.M}-${c.D} ${String(c.H).padStart(2,"0")}:${String(c.Min).padStart(2,"0")}${c.useTST?`（真太陽時校正 ${c.offset>=0?"+":""}${c.offset} 分）`:""}／農曆 ${lunarTextOf(c)}<br>
-    日主${c.dayStem}${c.dmEl}・${c.strength}（生扶佔${(c.ratio*100).toFixed(0)}%）・月令${y.monthBr}（${y.season}・${y.climate}，${y.deLing?"得令":"失令"}）<br>
+    <p class="muted">國曆 ${c.Y}-${c.M}-${c.D} ${c.timeUnknown?"（時辰不詳，以三柱計，時柱不計分）":String(c.H).padStart(2,"0")+":"+String(c.Min).padStart(2,"0")}${c.useTST?`（真太陽時校正 ${c.offset>=0?"+":""}${c.offset} 分）`:""}／農曆 ${lunarTextOf(c)}<br>
+    日主${c.dayStem}${c.dmEl}・${c.strength}（生扶佔${(c.ratio*100).toFixed(0)}%）・月令${y.monthBr}（${y.season}・${y.climate}，${y.deLingLevel>=2?"得令":y.deLingLevel===1?"半得令":y.deLingLevel===0.5?"微得令":"失令"}）<br>
     用神 <strong>${y.yong}</strong>・喜神 ${y.xi}${y.alsoFav.length?"、"+y.alsoFav.join("、"):""}${y.tiaoHou?`・調候喜${y.tiaoHou}`:""}・忌神 ${y.jiSet.join("、")}（取用確定性：${y.confidence}）<br>
     生肖${ZODIAC[yrBr]}（年支${yrBr}，立春為界）・年柱納音${c.P[0].nayin}・配偶宮日支${dayBr}</p>
     ${pillarsHtmlOf(c)}${barsOf(c)}
@@ -9777,7 +9950,7 @@ function renderMarriage(){
   };
 
   box.innerHTML=`
-  <section class="card"><h2 style="margin-top:0">${esc(aName)} × ${esc(bName)} 婚配總覽（V2）</h2>
+  <section class="card"><h2 style="margin-top:0">${esc(aName)} × ${esc(bName)} 婚配總覽（V2.1）</h2>
     <div class="vs-grid">
       <div><div class="score-big">${total} 分</div>
         <p><strong>${grade}</strong>${rawMax<100?`（有項目缺資料未計分，以其餘 ${rawMax} 分項目換算為百分制，不當零分）`:"（百分制）"}</p>
@@ -9787,7 +9960,7 @@ function renderMarriage(){
     </div>
     <table><thead><tr><th>評分項目（權重）</th><th>得分</th><th>計分依據明細</th></tr></thead><tbody>
       ${items.map(i=>`<tr><td><strong>${i.name}</strong><br><span class="muted">權重 ${i.max} 分</span></td><td>${i.score===null?"未計分":`${i.score}／${i.max}`}</td><td>${i.detail}</td></tr>`).join("")}
-      <tr><td><strong>總分</strong></td><td><strong>${total}／100</strong></td><td>原始得分 ${R.rawScore.toFixed(1)}／${rawMax}${rawMax<100?"，換算為百分制":""}。小數分刻意保留，避免整數化造成的虛假精確感；請看各項明細而非只看總分。評級門檻依200組隨機八字組合校準（中位數約54分、九成以下約65分），不刻意灌高分數。</td></tr>
+      <tr><td><strong>總分</strong></td><td><strong>${total}／100</strong></td><td>原始得分 ${R.rawScore.toFixed(1)}／${rawMax}${rawMax<100?"，換算為百分制":""}。小數分刻意保留，避免整數化造成的虛假精確感；請看各項明細而非只看總分。評級門檻以可重現抽樣校準標籤分布：固定種子20261221抽2000組隨機生辰（1950–2005年，姓名固定範例，大運以2026年計），分布中位52分、九成以下61分；門檻61/55/49/43約對應前10%/35%/65%/90%分位。此校準只定標籤頻率，不是婚姻效度驗證。</td></tr>
     </tbody></table>
   </section>
   <section class="card"><h2 style="margin-top:0">雙方八字對照：強弱・喜用忌・配偶星・配偶宮</h2>
@@ -9812,11 +9985,11 @@ function renderMarriage(){
     <h3>相處建議（依上方優勢與留意點整理）</h3>
     <ul>${[...new Set(tips)].map(t=>`<li>${t}</li>`).join("")}
     <li>不論分數高低，婚前把錢（收入、負債、理財分工）、住（與長輩距離）、育兒與照護分工談清楚，這四件事對婚姻的影響遠大於命盤條目。</li></ul>
-    <details><summary>V2 算法說明與尚未能可靠判定的項目</summary>
+    <details><summary>V2.1 算法說明與尚未能可靠判定的項目</summary>
       <ul>
-        <li>配偶宮：六合、生旺半合、旺墓半合、拱合分級計分（半合弱於三合，三合須三支齊全）；三刑（寅巳申、丑戌未、子卯）、自刑（辰午酉亥）、六害、六破、六沖全數列出加總。</li>
-        <li>配偶星：查完整八字的出現、透干、通根、正偏混雜、受剋、合絆與配偶宮藏干，並依日主強弱判擔得起與否；有星不等於婚姻良好。</li>
-        <li>喜用神：依月令得令、通根、透干、生扶佔比與寒暖燥濕調候，區分用神/喜神/忌神；互補看對方局中用神的透干、根氣、月令與合沖，不只看佔比。</li>
+        <li>配偶宮：六合、生旺半合、旺墓半合、拱合、半會/拱會分級計分（半合弱於三合，三合/三會須三支齊全）；半刑與全刑分級（寅巳申、丑戌未兩支為半刑、子卯相刑）、自刑（辰午酉亥）、六害、六破、六沖全數列出；多重關係遞減加總，合與沖刑並存不抵銷成無事。</li>
+        <li>配偶星：查完整八字的出現、透干、通根（本/中/餘氣）、得令、正偏混雜、受剋（剋星含藏干中/餘氣）、合絆與配偶宮藏干，並依日主強弱判擔得起與否；有星不等於婚姻良好。</li>
+        <li>喜用神：依月令得令（本/中/餘氣分級）、通根、透干、單一計數生扶佔比（計入原局合沖折減）與寒暖燥濕調候，區分用神/喜神/亦喜/主忌/次忌；互補用同一套五行力量計供給，不重複加透干/根/月令獎分。</li>
         <li>生肖以立春換年，權重5分；納音只作輔助不計分；年支與日支配對相同時折半，避免同一關係重複加權。姓名學權重6分。</li>
         <li>尚未能可靠判定：從格/化氣/專旺等特殊格局、依月令取格的格局用神、調候與扶抑衝突時的取捨、天干合化的真化條件（需合看全局），本頁只標示存疑並降低確定性，不硬算。</li>
         <li>出生時間若不確定，時柱與大運起運會受影響；真太陽時與子時換日規則請依上方設定，雙方共用同一規則。</li>
@@ -9835,6 +10008,99 @@ function renderPStrokePreview(){
     const n=KANGXI_STROKES[ch]||manualStrokeCache[ch];
     return n?`${esc(ch)} ${n} 畫`:`${esc(ch)} <span class="bad">未收錄</span>`;
   }).join("・")+(unknown.length?"（罕見字不在字庫，按「開始婚配」後可手動填筆畫）":"")+"。請用繁體字輸入。";
+}
+
+
+/* ---------- 婚配自我測試（10類固定案例，預期依本程式採用的傳統規則建立） ---------- */
+function runMarriageTests(){
+  const mk=(gender,Y,M,D,H,Min,extra)=>buildBazi(Object.assign(
+    {gender,Y,M,D,H:H==null?10:H,Min:Min||0,lon:121.56,useTST:false,ziSect:2},extra||{}));
+  const fg=(l,f)=>fiveGrids(l,f,ch=>KANGXI_STROKES[ch]||null);
+  const fgA=fg("林","志遠"), fgB=fg("陳","美玲");
+  const out=[];
+  const add=(name,input,expected,actual,pass)=>out.push({name,input,expected,actual,pass:!!pass});
+  try{
+    // 1 男女互換輸入順序
+    const A=mk("M",1981,10,15,10,20), B=mk("F",1983,5,23,14,30);
+    const t1=marriageAnalysis(A,B,fgA,fgB,"甲","乙"), t2=marriageAnalysis(B,A,fgB,fgA,"乙","甲");
+    add("1 男女互換順序","甲1981-10-15 10:20男 × 乙1983-05-23 14:30女，交換甲乙順序（姓名隨人）",
+      "總分完全一致",`正序${t1.total}分、逆序${t2.total}分`,t1.total===t2.total);
+    // 2 相同八字
+    const A2=mk("F",1981,10,15,10,20);
+    const tSame1=marriageAnalysis(A,A2,fgA,fgA,"甲","乙"), tSame2=marriageAnalysis(A,A2,fgA,fgA,"甲","乙");
+    add("2 相同八字配對","雙方皆1981-10-15 10:20（男/女），重複計算兩次",
+      "總分穩定一致且為有限值，日支同支列伏吟/自刑",
+      `兩次皆${tSame1.total}分，日支關係：${tSame1.relDay.map(r=>r.type).join("、")||"無"}`,
+      tSame1.total===tSame2.total&&isFinite(tSame1.total)&&tSame1.relDay.length>0);
+    // 3 五行結構相近
+    const B3=mk("F",1981,10,15,14,30);
+    const t3=marriageAnalysis(A,B3,fgA,fgB,"甲","乙");
+    add("3 五行結構相近","甲1981-10-15 10:20男 × 乙同日14:30女（年月日三柱相同）",
+      "判讀指出日主同屬/相同問題，總分有限值",
+      `總分${t3.total}，相同問題：${t3.sameIssues.join("；")||"無"}`,
+      isFinite(t3.total)&&t3.sameIssues.some(x=>x.includes("同屬")));
+    // 4 一方喜用 = 對方忌
+    const A4=mk("M",1975,1,15), B4=mk("F",1975,8,15);
+    const yA4=analyzeYong(A4), yB4=analyzeYong(B4);
+    const t4=marriageAnalysis(A4,B4,fgA,fgB,"甲","乙");
+    add("4 喜用恰為對方忌","甲1975-01-15男 × 乙1975-08-15女",
+      "雙方用神互為對方忌神，互補判讀明示旺運方向不同",
+      `甲用神${yA4.yong}（乙忌${yB4.jiSet.join("、")}）、乙用神${yB4.yong}（甲忌${yA4.jiSet.join("、")}），總分${t4.total}`,
+      yB4.jiSet.includes(yA4.yong)&&yA4.jiSet.includes(yB4.yong)&&t4.complement.some(x=>x.includes("忌神")));
+    // 5 配偶星透出 vs 不透出
+    const sTou=spouseStarState(mk("M",1960,1,15)), sNo=spouseStarState(mk("M",1961,7,15));
+    add("5 配偶星透/不透","男1960-01-15（財星透干有根）vs 男1961-07-15（財星僅藏中氣）",
+      "透干有根者星力與配偶星分高於僅藏中氣者，且後者判語不論為有根有力",
+      `透干：星力${sTou.power.toFixed(1)}、${sTou.score}/6；不透：星力${sNo.power.toFixed(1)}、${sNo.score}/6`,
+      sTou.tou&&sTou.rooted&&!sNo.tou&&!sNo.rooted&&sTou.score>sNo.score);
+    // 6 配偶宮同時六合與刑破
+    const A6=mk("M",1985,1,6), B6=mk("F",1985,1,9);
+    const t6=marriageAnalysis(A6,B6,fgA,fgB,"甲","乙");
+    const types6=t6.relDay.map(r=>r.type);
+    add("6 配偶宮合刑並存","甲1985-01-06男（日支巳）× 乙1985-01-09女（日支申）",
+      "巳申六合、半刑、相破全列，優勢與留意點同時出現，不抵銷成無事",
+      `關係：${types6.join("、")}，配偶宮${t6.items[1].score}/24，優勢${t6.pros.length}項、留意${t6.cons.length}項`,
+      types6.includes("六合")&&types6.includes("半刑")&&types6.includes("相破")&&t6.pros.length>0&&t6.cons.length>0);
+    // 7 多組地支關係同時成立
+    const rSiShen=pairBranchRel("巳","申"), rChouWei=pairBranchRel("丑","未"), rYinMao=pairBranchRel("寅","卯");
+    add("7 多關係同時成立","地支對巳申、丑未、寅卯",
+      "巳申三種關係全列；丑未六沖+半刑；寅卯半會（三會不漏算）；刑害疊加不重於六沖",
+      `巳申：${relSummary(rSiShen)}；丑未：${relSummary(rChouWei)}；寅卯：${relSummary(rYinMao)}；寅巳淨${relNetDelta(pairBranchRel("寅","巳"))}（六沖-9）`,
+      rSiShen.length===3&&rChouWei.length===2&&rYinMao.some(r=>r.type==="半會")&&relNetDelta(pairBranchRel("寅","巳"))>-9);
+    // 8 缺少出生時間
+    const B8=mk("F",1983,5,23,12,0,{timeUnknown:true});
+    const t8=marriageAnalysis(A,B8,fgA,fgB,"甲","乙");
+    const dyItem=t8.items.find(i=>i.name.includes("大運"));
+    add("8 缺出生時間","乙1983-05-23女，時辰不詳（三柱）",
+      "不崩潰、總分有限值，大運項未計分（不當零分）並以其餘項目換算",
+      `總分${t8.total}（原始${t8.rawScore.toFixed(1)}/${t8.rawMax}），大運項：${dyItem.score===null?"未計分":dyItem.score}`,
+      isFinite(t8.total)&&dyItem.score===null&&t8.rawMax===93);
+    // 9 大運與原局合沖（注入固定大運，不受當前年份影響）
+    const A9=mk("M",1963,11,15);
+    A9.curDY={gz:"丙辰",startYear:A9.nowYear-5,endYear:A9.nowYear+5,startAge:58,endAge:68,index:7};
+    const dy9=daYunMarriage(A9,B,analyzeYong(A9),analyzeYong(B),spouseStarState(A9));
+    add("9 大運沖配偶宮","甲1963-11-15男（日支戌），注入當前大運丙辰（辰戌沖）",
+      "判讀列出大運沖配偶宮，並查大運藏干本/中/餘氣十神",
+      dy9?`大運${dy9.dy.gz}，關係：${dy9.rels.map(r=>r.type).join("、")}，藏干：${dy9.hideGods.map(x=>x.stem+x.god).join("、")}，${dy9.score}/3.5`:"大運為空",
+      !!dy9&&dy9.rels.some(r=>r.type==="六沖")&&dy9.hideGods.length===3);
+    // 10 男女命配偶星對照
+    const sM=spouseStarState(mk("M",1981,10,15,10,20)), sF=spouseStarState(mk("F",1981,10,15,10,20));
+    add("10 男女配偶星對照","同一生辰1981-10-15 10:20，男命 vs 女命",
+      "男命以正財/偏財為妻星、女命以正官/七殺為夫星，配偶星五行不同",
+      `男：${sM.gods.join("/")}（${sM.starEl}）${sM.score}/6；女：${sF.gods.join("/")}（${sF.starEl}）${sF.score}/6`,
+      sM.gods.includes("正財")&&sF.gods.includes("正官")&&sM.starEl!==sF.starEl);
+  }catch(e){
+    add("測試執行","固定案例","不應拋出例外","例外："+e.message,false);
+  }
+  return out;
+}
+function renderMarriageTests(){
+  const box=$("marriageTests"); if(!box) return;
+  const rows=runMarriageTests();
+  const passed=rows.filter(r=>r.pass).length;
+  box.innerHTML=`<p><strong>${passed}/${rows.length} 通過</strong>（預期依本程式採用的傳統規則建立，非婚姻結果驗證）</p>
+    <table><thead><tr><th>案例</th><th>輸入</th><th>預期判定</th><th>實際判定</th><th>結果</th></tr></thead>
+    <tbody>${rows.map(r=>`<tr><td><strong>${esc(r.name)}</strong></td><td>${esc(r.input)}</td><td>${esc(r.expected)}</td><td>${esc(r.actual)}</td><td class="${r.pass?"good":"bad"}">${r.pass?"通過":"失敗"}</td></tr>`).join("")}</tbody></table>`;
 }
 
 /* ---------- 互動 ---------- */
@@ -9865,6 +10131,7 @@ $("copyBtn").addEventListener("click",async()=>{
 renderStrokePreview();
 renderPStrokePreview();
 compute();
+renderMarriageTests();
 </script>
 </body>
 </html>
